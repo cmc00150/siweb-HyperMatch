@@ -131,7 +131,7 @@ body {
         transparent 100%
     );
     color: var(--text);
-    min-height: 100dvh;
+
     position: relative;
     overflow-x: hidden;
 }

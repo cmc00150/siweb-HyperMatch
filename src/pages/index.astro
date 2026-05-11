@@ -117,14 +117,17 @@ const projectId = PUBLIC_APPWRITE_PROJECT_ID;
 
 <script is:inline>
     // Home page search form: set nav-stack to "Resultados" on submit
-    var heroForm = document.querySelector('.hero .search-form');
+    var heroForm = document.querySelector(".hero .search-form");
     if (heroForm) {
-        heroForm.addEventListener('submit', function () {
+        heroForm.addEventListener("submit", function () {
             try {
-                localStorage.setItem('nav-stack', JSON.stringify([
-                    { label: 'Inicio', href: '/' },
-                    { label: 'Resultados', href: '/empresas' }
-                ]));
+                localStorage.setItem(
+                    "nav-stack",
+                    JSON.stringify([
+                        { label: "Inicio", href: "/" },
+                        { label: "Resultados", href: "/empresas" },
+                    ]),
+                );
             } catch (e) {}
         });
     }
@@ -195,7 +198,8 @@ const projectId = PUBLIC_APPWRITE_PROJECT_ID;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 80px 28px 100px;
+        padding: 0px 28px 100px;
+        min-height: 100dvh;
     }
 
     .hero-content {
