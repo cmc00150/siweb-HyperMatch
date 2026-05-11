@@ -1,0 +1,291 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import HeaderBase from "../../../components/Header/HeaderBase.astro";
+import Footer from "../../../components/Footer.astro";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import EmpresaForm from "../../../components/EmpresaForm.astro";
+import {
+    createSessionClient,
+    DATABASE_ID,
+    EMPRESAS_COLL,
+} from "../../../lib/appwrite.server";
+import { Query } from "node-appwrite";
+
+const user = Astro.locals.user!;
+const session = Astro.locals.session!;
+
+let company: any = null;
+let fetchError = false;
+
+try {
+    const { databases } = createSessionClient(session);
+    const result = await databases.listDocuments(DATABASE_ID, EMPRESAS_COLL, [
+        Query.equal("id_usuario", [user.$id]),
+        Query.limit(1),
+    ]);
+    company = result.documents[0] ?? null;
+} catch (e) {
+    console.error("[perfil/empresa/modificar] Error fetching:", e);
+    fetchError = true;
+}
+
+if (fetchError || !company) {
+    return Astro.redirect("/perfil/empresa/nueva");
+}
+
+let formError: string | null = null;
+let saveSuccess = false;
+
+if (Astro.request.method === "POST") {
+    try {
+        const data = await Astro.request.formData();
+
+        const name = (data.get("name") as string)?.trim();
+        const direccion = (data.get("direccion") as string)?.trim();
+        const poblacion = (data.get("poblacion") as string)?.trim();
+        const sector = (data.get("sector") as string)?.trim();
+        const grupo = (data.get("grupo") as string)?.trim();
+        const actividad = (data.get("actividad") as string)?.trim();
+        const descripcion = (data.get("descripcion") as string)?.trim();
+        const phone = (data.get("phone") as string)?.trim();
+        const email = (data.get("email") as string)?.trim();
+        const banner = (data.get("banner") as string)?.trim();
+        const logo = (data.get("logo") as string)?.trim();
+        const pedidoMinRaw = data.get("pedidoMin") as string;
+        const empleadosRaw = data.get("empleados") as string;
+        const antiguedadRaw = data.get("antiguedad") as string;
+        const zonaEntrega = (data.get("zonaEntrega") as string)?.trim();
+        const disponibilidad = (data.get("disponibilidad") as string)?.trim();
+        const tagsRaw = (data.get("tags") as string)?.trim();
+
+        // Merge submitted values into company so the form preserves user input on error
+        const draft: Record<string, any> = {
+            name: name ?? company.name,
+            direccion: direccion ?? company.direccion,
+            poblacion: poblacion ?? company.poblacion,
+            sector: sector ?? company.sector,
+            grupo: grupo ?? company.grupo,
+            actividad: actividad ?? company.actividad,
+            descripcion: descripcion ?? company.descripcion,
+            phone: phone ?? company.phone,
+            email: email ?? company.email,
+            banner: banner ?? company.banner,
+            logo: logo ?? company.logo,
+            pedidoMin: pedidoMinRaw ?? company.pedidoMin,
+            empleados: empleadosRaw ?? company.empleados,
+            antiguedad: antiguedadRaw ?? company.antiguedad,
+            zonaEntrega: zonaEntrega ?? company.zonaEntrega,
+            disponibilidad: disponibilidad ?? company.disponibilidad,
+            tags: tagsRaw ?? (company.tags ? company.tags.join(", ") : ""),
+        };
+        company = { ...company, ...draft };
+
+        if (!name || !direccion || !poblacion || !banner) {
+            formError =
+                "Los campos Nombre, Dirección, Localización y Banner son obligatorios.";
+        } else {
+            const tags = tagsRaw
+                ? tagsRaw
+                      .split(",")
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                : [];
+
+            const payload: Record<string, any> = {
+                name,
+                direccion,
+                poblacion,
+                banner: banner || null,
+                sector: sector || null,
+                grupo: grupo || null,
+                actividad: actividad || null,
+                descripcion: descripcion || null,
+                phone: phone || null,
+                email: email || null,
+                logo: logo || null,
+                zonaEntrega: zonaEntrega || null,
+                disponibilidad: disponibilidad || null,
+                tags: tags.length > 0 ? tags : [],
+            };
+
+            if (pedidoMinRaw !== null && pedidoMinRaw !== "") {
+                const n = parseFloat(pedidoMinRaw);
+                payload.pedidoMin = isNaN(n) ? null : n;
+            }
+            if (empleadosRaw !== null && empleadosRaw !== "") {
+                const n = parseInt(empleadosRaw, 10);
+                payload.empleados = isNaN(n) ? null : n;
+            }
+            if (antiguedadRaw !== null && antiguedadRaw !== "") {
+                const n = parseInt(antiguedadRaw, 10);
+                payload.antiguedad = isNaN(n) ? null : n;
+            }
+
+            const { databases } = createSessionClient(session);
+            company = await databases.updateDocument(
+                DATABASE_ID,
+                EMPRESAS_COLL,
+                company.$id,
+                payload,
+            );
+            saveSuccess = true;
+        }
+    } catch (e) {
+        console.error("[perfil/empresa/modificar] Error updating:", e);
+        formError =
+            "Ocurrió un error al guardar los cambios. Inténtalo de nuevo.";
+        // draft already merged into company above — user input is preserved
+    }
+}
+---
+
+<BaseLayout title="Editar empresa — HyperMatch">
+    <HeaderBase />
+    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Empresa", href: "/perfil/empresa" }, { label: "Modificar" }]} />
+
+    <main class="profile-page container">
+        <nav class="profile-tabs">
+            <a href="/perfil" class="ptab">Perfil</a>
+            <a href="/perfil/empresa" class="ptab active">Mi Empresa</a>
+            <a href="/perfil/publicaciones" class="ptab">Mis Publicaciones</a>
+            <a href="/perfil/chats" class="ptab">Chats</a>
+            <a href="/perfil/guardados" class="ptab">Guardados</a>
+        </nav>
+
+        <div class="form-page">
+            <div class="section-head">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <path
+                        d="M10.5 3.5l4 4-7 7H3.5v-4l7-7z"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linejoin="round"></path>
+                </svg>
+                <h1>Editar empresa</h1>
+            </div>
+
+            {formError && <div class="error-banner">{formError}</div>}
+
+            {
+                saveSuccess && (
+                    <div class="success-banner">
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                        >
+                            <circle
+                                cx="8"
+                                cy="8"
+                                r="7"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                            />
+                            <path
+                                d="M5 8l2 2 4-4"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                        Cambios guardados correctamente.
+                    </div>
+                )
+            }
+
+            <EmpresaForm
+                company={company}
+                action="/perfil/empresa/modificar"
+                cancelHref="/perfil/empresa"
+                submitLabel="Guardar cambios"
+                lockedName={company.name}
+                lockedNif={company.nif}
+            />
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .profile-page {
+        padding-top: 20px;
+        padding-bottom: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .profile-tabs {
+        display: flex;
+        gap: 4px;
+        background: rgba(var(--tint-rgb), 0.04);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+        width: fit-content;
+    }
+    .ptab {
+        padding: 8px 20px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .ptab:hover {
+        color: var(--text);
+    }
+    .ptab.active {
+        background: rgba(var(--tint-rgb), 0.1);
+        color: var(--text);
+    }
+
+    .form-page {
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        max-width: 800px;
+        background: var(--bg-surface);
+    }
+
+    .section-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+    }
+    .section-head svg {
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+    .section-head h1 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .error-banner {
+        padding: 12px 16px;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: var(--radius-lg);
+        font-size: 14px;
+        color: #f87171;
+    }
+
+    .success-banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        background: rgba(34, 197, 94, 0.08);
+        border: 1px solid rgba(34, 197, 94, 0.2);
+        border-radius: var(--radius-lg);
+        font-size: 14px;
+        color: #4ade80;
+    }
+</style>

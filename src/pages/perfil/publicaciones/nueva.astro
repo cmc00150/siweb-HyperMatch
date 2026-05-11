@@ -1,0 +1,475 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import HeaderBase from "../../../components/Header/HeaderBase.astro";
+import Footer from "../../../components/Footer.astro";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import {
+    DATABASE_ID,
+    PUB_COLL,
+    PUB_STOCK_COLL,
+    PUB_PROPUESTA_COLL,
+    createSessionClient,
+} from "../../../lib/appwrite.server";
+import { ID, Permission, Role, Query } from "node-appwrite";
+
+const user = Astro.locals.user!;
+const session = Astro.locals.session!;
+const companyId = Astro.locals.companyId;
+
+let formError: string | null = null;
+let prevData: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+    try {
+        const data = await Astro.request.formData();
+
+        const empresaId = (data.get("empresaId") as string)?.trim();
+        const titular = (data.get("titular") as string)?.trim();
+        const tipo = (data.get("tipo") as string)?.trim(); // "stock" | "propuesta"
+        const descripcion = (data.get("descripcion") as string)?.trim();
+        const poblacion = (data.get("poblacion") as string)?.trim();
+
+        // Prevent data loss if error occurs
+        prevData = {
+            titular: titular || "",
+            tipo: tipo || "",
+            empresaId: empresaId || "",
+            poblacion: poblacion || "",
+            descripcion: descripcion || "",
+            unidadesDisponibles: (data.get("unidadesDisponibles") as string) || "",
+            unit: (data.get("unit") as string) || "",
+            precioUnidad: (data.get("precioUnidad") as string) || "",
+            goal: (data.get("goal") as string) || "",
+        };
+
+        if (!titular || !tipo || !poblacion) {
+            formError = "Los campos Titular, Tipo y Localización son obligatorios.";
+        } else {
+            if (!companyId) {
+                formError = "Empresa no válida.";
+            } else {
+                const { databases } = createSessionClient(session);
+
+                let stockId = null;
+                let propuestaId = null;
+
+                if (tipo === "stock") {
+                    const unidades = parseInt(data.get("unidadesDisponibles") as string, 10);
+                    const unit = (data.get("unit") as string)?.trim();
+                    const precio = parseFloat(data.get("precioUnidad") as string);
+
+                    const stockPayload: Record<string, any> = {
+                        tipo: "Stock"
+                    };
+                    if (!isNaN(unidades) && unidades > 0) stockPayload.cantidadDisponible = unidades;
+                    if (unit) stockPayload.unit = unit;
+                    if (!isNaN(precio) && precio >= 0) stockPayload.precioUnidad = precio;
+
+                    const stockDoc = await databases.createDocument(
+                        DATABASE_ID,
+                        PUB_STOCK_COLL,
+                        ID.unique(),
+                        stockPayload,
+                        [
+                            Permission.read(Role.any()),
+                            Permission.update(Role.user(user.$id)),
+                            Permission.delete(Role.user(user.$id)),
+                        ]
+                    );
+                    stockId = stockDoc.$id;
+                } else {
+                    const goal = parseInt(data.get("goal") as string, 10);
+                    const propuestaPayload: Record<string, any> = {
+                        tipo: "Propuesta",
+                        colaboradores: []
+                    };
+                    if (!isNaN(goal) && goal > 0) propuestaPayload.goal = goal;
+
+                    const propuestaDoc = await databases.createDocument(
+                        DATABASE_ID,
+                        PUB_PROPUESTA_COLL,
+                        ID.unique(),
+                        propuestaPayload,
+                        [
+                            Permission.read(Role.any()),
+                            Permission.update(Role.user(user.$id)),
+                            Permission.delete(Role.user(user.$id)),
+                        ]
+                    );
+                    propuestaId = propuestaDoc.$id;
+                }
+
+                const payload: Record<string, any> = {
+                    id_empresa: empresaId,
+                    empresa: empresaId, // Enlaza la relación N:1
+                    titulo: titular,
+                    localizacion: poblacion,
+                };
+
+                if (descripcion) payload.descripcion = descripcion;
+                if (stockId) payload.publicacionesStock = stockId;
+                if (propuestaId) payload.publicacionesPropuesta = propuestaId;
+
+                await databases.createDocument(
+                    DATABASE_ID,
+                    PUB_COLL,
+                    ID.unique(),
+                    payload,
+                    [
+                        Permission.read(Role.any()),
+                        Permission.update(Role.user(user.$id)),
+                        Permission.delete(Role.user(user.$id)),
+                    ]
+                );
+                return Astro.redirect("/perfil/publicaciones?created=1");
+            }
+        }
+    } catch (e: any) {
+        console.error("[perfil/publicaciones/nueva] Error creating publication:", e);
+        if (e?.code === 401) {
+            formError = "Tu sesión ha caducado por inactividad. Por favor, cierra sesión y vuelve a iniciar.";
+        } else {
+            formError = e?.message || "Error al crear la publicación. Inténtalo de nuevo.";
+        }
+    }
+}
+---
+
+<BaseLayout title="Nueva publicación — HyperMatch">
+    <HeaderBase />
+    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Publicaciones", href: "/perfil/publicaciones" }, { label: "Nueva publicación" }]} />
+
+    <main class="profile-page container">
+        {!companyId && (
+            <div class="no-companies ">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                    <rect x="5" y="10" width="30" height="22" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M13 10V8a7 7 0 0 1 14 0v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <p class="no-companies-title">Necesitas una empresa primero</p>
+                <p class="no-companies-sub">Las publicaciones están vinculadas a una empresa. Crea una antes de publicar.</p>
+                <a href="/perfil/empresa/nueva" class="btn btn-primary">Crear empresa</a>
+            </div>
+        )}
+
+        {companyId && (
+            <div class="form-page ">
+                <div class="section-head">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                        <rect x="2" y="2" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.4"/>
+                        <path d="M6 9h6M9 6v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    </svg>
+                    <h1>Nueva publicación</h1>
+                </div>
+
+                {formError && <div class="error-banner">{formError}</div>}
+
+                <form method="POST" id="pub-form" class="pub-form">
+                    <!-- Empresa y tipo -->
+                    <div class="form-section">
+                        <h2 class="form-section-title">Datos principales</h2>
+
+                        <div class="form-row">
+                            <div class="field">
+                                <label class="field-label" for="tipo">TIPO DE PUBLICACIÓN <span class="required">*</span></label>
+                                <select id="tipo" name="tipo" class="input select-input" required>
+                                    <option value="">Selecciona un tipo</option>
+                                    <option value="stock" selected={prevData.tipo === "stock"}>Stock disponible</option>
+                                    <option value="propuesta" selected={prevData.tipo === "propuesta"}>Propuesta de colaboración</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="titular">TITULAR <span class="required">*</span></label>
+                            <input
+                                type="text"
+                                id="titular"
+                                name="titular"
+                                class="input"
+                                required
+                                placeholder="Ej: Lote de 10.000 arandelas M8 de acero inoxidable"
+                                maxlength="255"
+                                value={prevData.titular}
+                            />
+                        </div>
+
+                        <div class="form-row">
+                            <div class="field">
+                                <label class="field-label" for="poblacion">LOCALIZACIÓN <span class="required">*</span></label>
+                                <input
+                                    type="text"
+                                    id="poblacion"
+                                    name="poblacion"
+                                    class="input"
+                                    required
+                                    placeholder="Madrid, Barcelona..."
+                                    value={prevData.poblacion}
+                                />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="descripcion">DESCRIPCIÓN</label>
+                            <textarea
+                                id="descripcion"
+                                name="descripcion"
+                                class="input textarea"
+                                rows="4"
+                                placeholder="Describe el stock o la propuesta de colaboración..."
+                            >{prevData.descripcion}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Stock fields -->
+                    <div class="form-section" id="stock-section" style="display:none">
+                        <h2 class="form-section-title">Detalles del stock</h2>
+                        <div class="form-row three-col">
+                            <div class="field">
+                                <label class="field-label" for="unidadesDisponibles">UNIDADES DISPONIBLES</label>
+                                <input
+                                    type="number"
+                                    id="unidadesDisponibles"
+                                    name="unidadesDisponibles"
+                                    class="input"
+                                    min="1"
+                                    placeholder="10000"
+                                    value={prevData.unidadesDisponibles}
+                                />
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="unit">UNIDAD</label>
+                                <input
+                                    type="text"
+                                    id="unit"
+                                    name="unit"
+                                    class="input"
+                                    placeholder="Unidades, kg, m²..."
+                                    value={prevData.unit}
+                                />
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="precioUnidad">PRECIO/UNIDAD (€)</label>
+                                <input
+                                    type="number"
+                                    id="precioUnidad"
+                                    name="precioUnidad"
+                                    class="input"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0.05"
+                                    value={prevData.precioUnidad}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Propuesta fields -->
+                    <div class="form-section" id="propuesta-section" style="display:none">
+                        <h2 class="form-section-title">Detalles de la propuesta</h2>
+                        <div class="field field-narrow">
+                            <label class="field-label" for="goal">COLABORADORES NECESARIOS</label>
+                            <input
+                                type="number"
+                                id="goal"
+                                name="goal"
+                                class="input"
+                                min="1"
+                                placeholder="1"
+                                value={prevData.goal}
+                            />
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <div class="actions-row">
+                            <a href="/perfil/publicaciones" class="btn btn-ghost">Cancelar</a>
+                            <button type="submit" class="btn btn-primary">Publicar</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        )}
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<script is:inline>
+    (function () {
+        const tipoSel = document.getElementById("tipo");
+        const stockSection = document.getElementById("stock-section");
+        const propuestaSection = document.getElementById("propuesta-section");
+
+        // Restore visibility if tipo was previously selected (form re-rendered after error)
+        if (tipoSel && tipoSel.value) {
+            const val = tipoSel.value;
+            if (stockSection) stockSection.style.display = val === "stock" ? "" : "none";
+            if (propuestaSection) propuestaSection.style.display = val === "propuesta" ? "" : "none";
+        }
+
+        tipoSel.addEventListener("change", function () {
+            const val = tipoSel.value;
+            stockSection.style.display = val === "stock" ? "" : "none";
+            propuestaSection.style.display = val === "propuesta" ? "" : "none";
+        });
+    })();
+</script>
+
+<style>
+    .profile-page {
+        padding-top: 20px;
+        padding-bottom: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .profile-tabs {
+        display: flex;
+        gap: 4px;
+        background: rgba(var(--tint-rgb), 0.04);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+        width: fit-content;
+    }
+
+    .ptab {
+        padding: 8px 20px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .ptab:hover { color: var(--text); }
+    .ptab.active {
+        background: rgba(var(--tint-rgb), 0.1);
+        color: var(--text);
+    }
+
+    .no-companies {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 60px 40px;
+        text-align: center;
+        color: var(--text-dim);
+    }
+    .no-companies-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+    }
+    .no-companies-sub {
+        font-size: 13px;
+        color: var(--text-dim);
+        max-width: 360px;
+    }
+
+    .form-page {
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        max-width: 800px;
+    }
+
+    .section-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+    }
+    .section-head svg { color: var(--text-muted); flex-shrink: 0; }
+    .section-head h1 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .error-banner {
+        padding: 12px 16px;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: var(--radius-lg);
+        font-size: 14px;
+        color: #f87171;
+    }
+
+    .pub-form {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    .form-section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .form-section-title {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .three-col { grid-template-columns: 1fr 1fr 1fr; }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .field-narrow { max-width: 200px; }
+
+    .field-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .required { color: #f87171; }
+
+    .textarea {
+        resize: vertical;
+        min-height: 90px;
+        line-height: 1.5;
+    }
+
+    .select-input {
+        appearance: none;
+        cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        padding-right: 36px;
+    }
+
+    .form-actions {
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+    }
+
+    .actions-row {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+</style>

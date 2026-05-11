@@ -1,0 +1,27 @@
+---
+interface Props {
+  size?: "sm" | "md";
+}
+const { size = "md" } = Astro.props;
+---
+
+<a
+  href="/"
+  class={`logo logo-${size}`}
+  data-nav-level="0"
+  data-nav-label="Inicio"
+  data-nav-href="/"
+>
+  HyperMatch
+</a>
+
+<style>
+  .logo {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .logo-md { font-size: 17px; }
+  .logo-sm { font-size: 16px; }
+</style>

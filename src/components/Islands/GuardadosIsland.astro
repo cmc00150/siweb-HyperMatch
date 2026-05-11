@@ -1,0 +1,118 @@
+---
+import CompanyCard from "../CompanyCard.astro";
+import {
+    createSessionClient,
+    DATABASE_ID,
+    GUARDADOS_COLL,
+    EMPRESAS_COLL,
+    withTimeout,
+} from "../../lib/appwrite.server";
+import { Query } from "node-appwrite";
+
+const user = Astro.locals.user!;
+const session = Astro.locals.session!;
+
+let savedCompanies: any[] = [];
+let fetchError = false;
+
+try {
+    const { databases } = createSessionClient(session);
+
+    const guardadosRes = await withTimeout(
+        databases.listDocuments(DATABASE_ID, GUARDADOS_COLL, [
+            Query.equal("id_usuario", [user.$id]),
+            Query.limit(50),
+        ]),
+        4000,
+        "perfil.guardados.list",
+    );
+
+    const guardados = guardadosRes.documents;
+    const empresaIds = guardados
+        .map((g: any) => g.id_empresa ?? g.empresa?.$id)
+        .filter(Boolean);
+
+    if (empresaIds.length > 0) {
+        const fetched = await Promise.allSettled(
+            empresaIds
+                .slice(0, 20)
+                .map((cid: string) =>
+                    withTimeout(
+                        databases.getDocument(DATABASE_ID, EMPRESAS_COLL, cid),
+                        3000,
+                        `perfil.guardados.empresa(${cid})`,
+                    ),
+                ),
+        );
+        savedCompanies = fetched
+            .filter((r) => r.status === "fulfilled")
+            .map((r) => (r as PromiseFulfilledResult<any>).value);
+    }
+} catch (e: any) {
+    if (e?.code === 404 || e?.type === "collection_not_found") {
+        savedCompanies = [];
+    } else {
+        console.error("[GuardadosIsland] Error:", e?.message ?? e);
+        fetchError = true;
+    }
+}
+
+const hasSaved = savedCompanies.length > 0;
+---
+
+{
+    fetchError && (
+        <div class="error-banner" style="margin-bottom: 20px;">
+            No se pudieron cargar tus empresas guardadas. Inténtalo de nuevo más
+            tarde.
+        </div>
+    )
+}
+
+{
+    !hasSaved && !fetchError && (
+        <div class="empty-state ">
+            <div class="empty-icon">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                    <path
+                        d="M8 5h24a1 1 0 0 1 1 1v28l-13-6.5L7 34V6a1 1 0 0 1 1-1z"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+            </div>
+            <p class="empty-title">No tienes empresas guardadas</p>
+            <p class="empty-sub">
+                Guarda empresas desde el directorio para encontrarlas aquí.
+            </p>
+            <a href="/empresas" class="btn btn-primary">
+                Explorar empresas
+            </a>
+        </div>
+    )
+}
+
+{
+    hasSaved && (
+        <div class="companies-grid">
+            {savedCompanies.map((company) => (
+                <CompanyCard
+                    id={company.$id}
+                    name={company.name}
+                    address={company.direccion ?? company.address ?? ""}
+                    description={
+                        company.descripcion ?? company.description ?? ""
+                    }
+                    verified={company.verificado ?? company.verified ?? false}
+                    initials={(company.name as string)
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    showSave={true}
+                    initialSaved={true}
+                    isLoggedIn={true}
+                />
+            ))}
+        </div>
+    )
+}

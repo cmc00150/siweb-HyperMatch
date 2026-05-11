@@ -1,0 +1,272 @@
+---
+import { CATEGORIAS } from "../lib/categorias";
+
+interface Props {
+    activeTags?: string[];
+}
+const { activeTags = [] } = Astro.props;
+---
+
+<div class="cat-dropdowns">
+    {
+        CATEGORIAS.map((grupo) => {
+            const grupoTags = [
+                ...grupo.subcategorias.map((s) => s.nombre),
+                ...grupo.subcategorias.flatMap(
+                    (s) => s.items as readonly string[],
+                ),
+            ];
+            const anyActive = grupoTags.some((t) => activeTags.includes(t));
+            const activeCount = grupoTags.filter((t) =>
+                activeTags.includes(t),
+            ).length;
+
+            return (
+                <details class="cat-dropdown-wrap">
+                    <summary class="cat-trigger-row">
+                        {activeCount > 0 && (
+                            <span class="cat-trigger-count has-count">
+                                {activeCount} seleccionados
+                            </span>
+                        )}
+                        <div class="cat-trigger">
+                            <span class="cat-trigger-label">
+                                {grupo.titulo}
+                            </span>
+                            <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 12 12"
+                                fill="none"
+                                class="cat-chevron"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M2 4l4 4 4-4"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                />
+                            </svg>
+                        </div>
+                    </summary>
+                    <div class="cat-panel glass">
+                        {grupo.subcategorias.map((sub) => {
+                            const isSubChecked = activeTags.includes(
+                                sub.nombre,
+                            );
+                            return (
+                                <div class="subcat-row">
+                                    <label class="subcat-header-label">
+                                        <input
+                                            type="checkbox"
+                                            name="tags"
+                                            value={sub.nombre}
+                                            class="subcat-cb"
+                                            checked={isSubChecked}
+                                        />
+                                        <span class="subcat-name">
+                                            {sub.nombre}
+                                        </span>
+                                        <span
+                                            class="subcat-cb-icon"
+                                            aria-hidden="true"
+                                        />
+                                    </label>
+                                    {sub.items.length > 0 && (
+                                        <div
+                                            class="item-pills-row"
+                                            data-items-for={sub.nombre}
+                                        >
+                                            {(
+                                                sub.items as readonly string[]
+                                            ).map((item) => {
+                                                const isItemChecked =
+                                                    activeTags.includes(item);
+                                                return (
+                                                    <label
+                                                        class={`item-pill ${isItemChecked ? "selected" : ""}`}
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            name="tags"
+                                                            value={item}
+                                                            class="item-cb"
+                                                            checked={
+                                                                isItemChecked
+                                                            }
+                                                            style="display:none;"
+                                                        />
+                                                        {item}
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </details>
+            );
+        })
+    }
+</div>
+
+<style>
+    /* --- CATEGORIAS DROPDOWN STYLES --- */
+    .cat-dropdowns {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .cat-dropdown-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: relative;
+    }
+
+    .cat-trigger-row {
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+    }
+    .cat-trigger-row::-webkit-details-marker {
+        display: none;
+    }
+
+    .cat-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        border: 1px solid var(--border-2);
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.04);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+        transition:
+            background 0.15s,
+            border-color 0.15s;
+        width: 100%;
+    }
+    .cat-trigger:hover {
+        background: rgba(var(--tint-rgb), 0.08);
+    }
+    details[open] .cat-trigger {
+        background: rgba(var(--tint-rgb), 0.1);
+    }
+
+    .cat-trigger-label {
+        white-space: nowrap;
+    }
+    .cat-trigger-count {
+        font-size: 12px;
+        color: var(--text-dim);
+    }
+
+    .cat-chevron {
+        flex-shrink: 0;
+        transition: transform 0.2s;
+        color: var(--text);
+    }
+    details[open] .cat-chevron {
+        transform: rotate(180deg);
+    }
+
+    .cat-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        padding: 16px;
+        margin-top: 4px;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: max-content;
+        min-width: 100%;
+        z-index: 10;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .subcat-row {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .subcat-header-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        user-select: none;
+        width: fit-content;
+    }
+
+    .subcat-cb {
+        display: none;
+    }
+    .subcat-cb-icon {
+        width: 14px;
+        height: 14px;
+        border: 1px solid var(--border-2);
+        border-radius: 3px;
+        background: rgba(var(--tint-rgb), 0.03);
+        flex-shrink: 0;
+        position: relative;
+        transition: all 0.15s;
+    }
+    .subcat-cb:checked + .subcat-name + .subcat-cb-icon {
+        background: var(--text);
+        border-color: var(--text);
+    }
+    .subcat-cb:checked + .subcat-name + .subcat-cb-icon::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 4px;
+        width: 4px;
+        height: 7px;
+        border: solid var(--text-contrast);
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+    }
+
+    .subcat-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .item-pills-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .item-pill {
+        display: inline-flex;
+        padding: 4px 10px;
+        font-size: 11px;
+        border-radius: var(--radius-full);
+        border: 1px solid var(--border-2);
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.15s;
+        user-select: none;
+    }
+    .item-pill:hover {
+        border-color: var(--border);
+        color: var(--text);
+    }
+    .item-pill.selected {
+        background: rgba(var(--tint-rgb), 0.08);
+        border-color: var(--text-muted);
+        color: var(--text);
+    }
+</style>

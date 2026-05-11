@@ -1,0 +1,264 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import HeaderBase from "../../components/Header/HeaderBase.astro";
+import Footer from "../../components/Footer.astro";
+import EmpresaForm from "../../components/EmpresaForm.astro";
+import {
+    createSessionClient,
+    DATABASE_ID,
+    EMPRESAS_COLL,
+    ENDPOINT,
+    PROJECT_ID,
+    type Usuario,
+} from "../../lib/appwrite.server";
+import { ID } from "node-appwrite";
+
+const user: Usuario = {
+    $id: "",
+    name: "Empresa super apetepore",
+    registration: "",
+    $createdAt: "",
+    $updatedAt: "",
+    status: true,
+    labels: [""],
+    passwordUpdate: "",
+    password: "",
+    phone: "",
+    email: "",
+    emailVerification: false,
+    phoneVerification: false,
+    mfa: false,
+    accessedAt: "",
+    prefs: { nif: "N2438475" },
+    targets: [],
+};
+
+const session = Astro.locals.session!;
+
+let formError: string | null = null;
+let draftCompany: Record<string, any> | undefined = undefined;
+
+if (Astro.request.method === "POST") {
+    try {
+        const data = await Astro.request.formData();
+
+        const direccion = (data.get("direccion") as string)?.trim();
+        const poblacion = (data.get("poblacion") as string)?.trim();
+        const sector = (data.get("sector") as string)?.trim();
+        const grupo = (data.get("grupo") as string)?.trim();
+        const actividad = (data.get("actividad") as string)?.trim();
+        const descripcion = (data.get("descripcion") as string)?.trim();
+        const phone = (data.get("phone") as string)?.trim();
+        const email = (data.get("email") as string)?.trim();
+        const banner = (data.get("banner") as string)?.trim();
+        const logo = (data.get("logo") as string)?.trim();
+        const pedidoMinRaw = data.get("pedidoMin") as string;
+        const empleadosRaw = data.get("empleados") as string;
+        const antiguedadRaw = data.get("antiguedad") as string;
+        const zonaEntrega = (data.get("zonaEntrega") as string)?.trim();
+        const disponibilidad = (data.get("disponibilidad") as string)?.trim();
+        const tagsRaw = (data.get("tags") as string)?.trim();
+
+        // Preserve submitted values so form doesn't lose data on error
+        draftCompany = {
+            direccion: direccion ?? "",
+            poblacion: poblacion ?? "",
+            sector: sector ?? "",
+            grupo: grupo ?? "",
+            actividad: actividad ?? "",
+            descripcion: descripcion ?? "",
+            phone: phone ?? "",
+            email: email ?? "",
+            banner: banner ?? "",
+            logo: logo ?? "",
+            pedidoMin: pedidoMinRaw ?? "",
+            empleados: empleadosRaw ?? "",
+            antiguedad: antiguedadRaw ?? "",
+            zonaEntrega: zonaEntrega ?? "",
+            disponibilidad: disponibilidad ?? "",
+            tags: tagsRaw ?? "",
+        };
+
+        if (!direccion || !poblacion || !banner) {
+            formError =
+                "Los campos Nombre, Dirección, Localización y Banner son obligatorios.";
+        } else {
+            const tags = tagsRaw
+                ? tagsRaw
+                      .split(",")
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                : [];
+
+            const payload: Record<string, any> = {
+                name: user.name,
+                direccion,
+                poblacion,
+                banner,
+                id_usuario: user.$id,
+                verificado: false,
+            };
+
+            if (sector) payload.sector = sector;
+            if (grupo) payload.grupo = grupo;
+            if (actividad) payload.actividad = actividad;
+            if (descripcion) payload.descripcion = descripcion;
+            if (phone) payload.phone = phone;
+            if (email) payload.email = email;
+            if (logo) payload.logo = logo;
+            if (zonaEntrega) payload.zonaEntrega = zonaEntrega;
+            if (disponibilidad) payload.disponibilidad = disponibilidad;
+            if (tags.length > 0) payload.tags = tags;
+
+            if (pedidoMinRaw) {
+                const n = parseFloat(pedidoMinRaw);
+                if (!isNaN(n)) payload.pedidoMin = n;
+            }
+            if (empleadosRaw) {
+                const n = parseInt(empleadosRaw, 10);
+                if (!isNaN(n)) payload.empleados = n;
+            }
+            if (antiguedadRaw) {
+                const n = parseInt(antiguedadRaw, 10);
+                if (!isNaN(n)) payload.antiguedad = n;
+            }
+
+            const { databases, account } = createSessionClient(session);
+            const doc = await databases.createDocument(
+                DATABASE_ID,
+                EMPRESAS_COLL,
+                ID.unique(),
+                payload,
+            );
+            await account.updatePrefs({ ...user.prefs, companyId: doc.$id });
+            return Astro.redirect("/perfil/empresa?created=1");
+        }
+    } catch (e: any) {
+        console.error("[registro/bienvenida] Error:", e.message || e);
+        formError = `Error al guardar: ${e.message || "Fallo desconocido"}`;
+        // draftCompany already set above — user input is preserved
+    }
+}
+---
+
+<BaseLayout title="Bienvenido — HyperMatch">
+    <HeaderBase />
+
+    <main class="bienvenida-page container">
+        <div class="bienvenida-header">
+            <h1 class="bienvenida-titulo">¡Bienvenido, {user.name}!</h1>
+            <p class="bienvenida-sub">
+                Rellena los datos de tu empresa para aparecer en el directorio y
+                conectar con otros negocios.
+            </p>
+            <a href="/perfil" class="btn btn-ghost skip-btn"
+                >Saltar este paso →</a
+            >
+        </div>
+
+        <div class="form-page">
+            <div class="section-head">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <rect
+                        x="2"
+                        y="5"
+                        width="14"
+                        height="11"
+                        rx="1.5"
+                        stroke="currentColor"
+                        stroke-width="1.4"></rect>
+                    <path
+                        d="M6 5V4a3 3 0 0 1 6 0v1"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linecap="round"></path>
+                </svg>
+                <h2>Datos de tu empresa</h2>
+            </div>
+
+            {formError && <div class="error-banner">{formError}</div>}
+
+            <EmpresaForm
+                company={draftCompany}
+                action="/registro/bienvenida"
+                cancelHref="/perfil"
+                submitLabel="Publicar empresa"
+                lockedName={user.name}
+                lockedNif={user.prefs?.nif}
+                showNifValidation={!user.prefs?.nif}
+            />
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .bienvenida-page {
+        padding-top: 32px;
+        padding-bottom: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .bienvenida-header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: relative;
+    }
+
+    .bienvenida-titulo {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+
+    .bienvenida-sub {
+        font-size: 15px;
+        color: var(--text-muted);
+        max-width: 560px;
+    }
+
+    .skip-btn {
+        align-self: flex-end;
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
+    .form-page {
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        max-width: 800px;
+    }
+
+    .section-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+    }
+    .section-head svg {
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+    .section-head h2 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .error-banner {
+        padding: 12px 16px;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: var(--radius-lg);
+        font-size: 14px;
+        color: #f87171;
+    }
+</style>

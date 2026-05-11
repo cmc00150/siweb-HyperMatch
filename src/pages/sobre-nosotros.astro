@@ -1,0 +1,162 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeaderBase from "../components/Header/HeaderBase.astro";
+import Footer from "../components/Footer.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+---
+
+<BaseLayout title="Sobre nosotros — HyperMatch">
+    <HeaderBase />
+    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Sobre nosotros" }]} />
+
+    <main class="static-page container">
+        <header class="page-header">
+            <h1>Sobre HyperMatch</h1>
+            <p>
+                Conectando el tejido industrial de España con las startups que
+                van a transformarlo.
+            </p>
+        </header>
+
+        <section class="content-section" id="filosofia">
+            <h2>Filosofía</h2>
+            <p>
+                HyperMatch nació de una convicción simple: el tejido industrial
+                español tiene una capacidad productiva enorme y diversa, pero
+                los canales de acceso a esa capacidad siguen siendo opacos,
+                lentos y dependientes de contactos personales. Las startups y
+                empresas emergentes se quedan fuera de esa red por no conocerla.
+            </p>
+            <p>
+                Nuestra misión es hacer ese mercado legible y accesible. No
+                somos un marketplace de transacciones, sino un directorio de
+                confianza donde la reputación y la información verificada guían
+                cada decisión de compra.
+            </p>
+        </section>
+
+        <section class="content-section" id="personal">
+            <h2>El equipo</h2>
+            <div class="team-grid">
+                {
+                    [
+                        {
+                            name: "Carmen Valverde",
+                            role: "CEO & Co-fundadora",
+                            initials: "CV",
+                        },
+                        { name: "Marcos Ríos", role: "CTO", initials: "MR" },
+                        {
+                            name: "Lucía Fernández",
+                            role: "Head of Growth",
+                            initials: "LF",
+                        },
+                        {
+                            name: "David Moreno",
+                            role: "Lead Designer",
+                            initials: "DM",
+                        },
+                    ].map((member) => (
+                        <div class="team-card ">
+                            <div class="team-avatar">{member.initials}</div>
+                            <div>
+                                <p class="team-name">{member.name}</p>
+                                <p class="team-role">{member.role}</p>
+                            </div>
+                        </div>
+                    ))
+                }
+            </div>
+        </section>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .static-page {
+        padding-top: 40px;
+        padding-bottom: 80px;
+        max-width: 820px;
+        display: flex;
+        flex-direction: column;
+        gap: 48px;
+    }
+
+    .page-header {
+        max-width: 600px;
+    }
+
+    .page-header h1 {
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        margin-bottom: 12px;
+    }
+
+    .page-header p {
+        font-size: 16px;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+
+    .content-section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .content-section h2 {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .content-section p {
+        font-size: 15px;
+        color: var(--text-muted);
+        line-height: 1.75;
+    }
+
+    .team-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin-top: 8px;
+    }
+
+    .team-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .team-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+
+    .team-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .team-role {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: 2px;
+    }
+</style>

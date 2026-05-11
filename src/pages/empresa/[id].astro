@@ -1,0 +1,1019 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import HeaderBase from "../../components/Header/HeaderBase.astro";
+import Footer from "../../components/Footer.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import {
+    createPublicClient,
+    createSessionClient,
+    DATABASE_ID,
+    EMPRESAS_COLL,
+    GUARDADOS_COLL,
+    withTimeout,
+} from "../../lib/appwrite.server";
+import { Query } from "node-appwrite";
+import { getSectorBySlug } from "../../lib/sectors";
+import { getCategoriaBySlug } from "../../lib/categorias";
+
+const { id } = Astro.params;
+const user = Astro.locals.user;
+const isLoggedIn = !!user;
+
+// Parse 'from' param for breadcrumb context
+const from = Astro.url.searchParams.get("from") ?? "";
+
+let company: any = null;
+let saved = false;
+
+try {
+    const { databases } = createPublicClient();
+    company = await databases.getDocument(DATABASE_ID, EMPRESAS_COLL, id!);
+
+    if (isLoggedIn) {
+        const sessionClient = createSessionClient(Astro.locals.session!);
+        const savedRes = await withTimeout(
+            sessionClient.databases.listDocuments(DATABASE_ID, GUARDADOS_COLL, [
+                Query.equal("id_usuario", user.$id),
+                Query.equal("id_empresa", id!),
+            ]),
+            1000,
+            "empresa.saved.check",
+        );
+        saved = savedRes.documents.length > 0;
+    }
+} catch {
+    return Astro.redirect("/empresas");
+}
+
+// Build breadcrumb trail based on context
+let empCrumbs: { label: string; href?: string }[] = [];
+
+if (from) {
+    let contextLabel = "";
+    let contextHref = "";
+
+    if (from.startsWith("/sector/")) {
+        const slug = from.replace("/sector/", "");
+        const sectorData = getSectorBySlug(slug);
+        if (sectorData) {
+            contextLabel = sectorData.Sector;
+            contextHref = from;
+        }
+    } else if (from.startsWith("/categoria/")) {
+        const slug = from.replace("/categoria/", "");
+        const catData = getCategoriaBySlug(slug);
+        if (catData) {
+            contextLabel = catData.titulo;
+            contextHref = from;
+        }
+    }
+
+    if (contextLabel) {
+        empCrumbs = [
+            { label: "Inicio", href: "/" },
+            { label: contextLabel, href: contextHref },
+            { label: "Resultados", href: `/empresas?from=${encodeURIComponent(from)}` },
+            { label: company.name },
+        ];
+    } else {
+        empCrumbs = [
+            { label: "Inicio", href: "/" },
+            { label: "Resultados", href: "/empresas" },
+            { label: company.name },
+        ];
+    }
+} else {
+    empCrumbs = [
+        { label: "Inicio", href: "/" },
+        { label: "Resultados", href: "/empresas" },
+        { label: company.name },
+    ];
+}
+
+// phone y email SOLO viajan al cliente si el usuario está registrado
+const securePhone = user ? company.phone : null;
+const secureEmail = user ? company.email : null;
+const hasPhone = Boolean(company.phone);
+const hasEmail = Boolean(company.email);
+
+const reviews = Array.isArray(company.reviews) ? company.reviews : [];
+const imagenes: string[] = Array.isArray(company.imagenes)
+    ? company.imagenes
+    : [];
+const tags: string[] = Array.isArray(company.tags) ? company.tags : [];
+
+// Si el banner ya está en imagenes, no duplicarlo
+const galeria = company.banner
+    ? [
+          company.banner,
+          ...imagenes.filter((img: string) => img !== company.banner),
+      ]
+    : imagenes;
+---
+
+<BaseLayout title={`${company.name} — HyperMatch`}>
+    <HeaderBase />
+    <Breadcrumbs crumbs={empCrumbs} />
+
+    <main class="detail-page container">
+        <!-- Banner / Galería -->
+        {
+            galeria.length > 0 && (
+                <div class="galeria-wrap">
+                    <div class="galeria" id="galeria">
+                        {galeria.map((img: string, i: number) => (
+                            <img
+                                src={img}
+                                alt={`${company.name} — imagen ${i + 1}`}
+                                class={`galeria-img${i === 0 ? " active" : ""}`}
+                                data-index={i}
+                            />
+                        ))}
+                    </div>
+                    {galeria.length > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                class="gal-btn gal-prev"
+                                id="gal-prev"
+                                aria-label="Anterior"
+                            >
+                                <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                >
+                                    <path
+                                        d="M10 3L5 8l5 5"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                class="gal-btn gal-next"
+                                id="gal-next"
+                                aria-label="Siguiente"
+                            >
+                                <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                >
+                                    <path
+                                        d="M6 3l5 5-5 5"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </button>
+                            <div class="gal-dots" id="gal-dots">
+                                {galeria.map((_: string, i: number) => (
+                                    <button
+                                        type="button"
+                                        class={`gal-dot${i === 0 ? " active" : ""}`}
+                                        data-idx={i}
+                                    />
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </div>
+            )
+        }
+
+        <div class="detail-header" style="position: relative;">
+            <button
+                class={`save-emp-btn ${saved ? "is-saved" : ""}`}
+                data-empresa-id={company.$id}
+                data-auth={isLoggedIn ? "true" : "false"}
+                title={saved ? "Quitar de guardados" : "Guardar empresa"}
+                aria-label={saved ? "Quitar de guardados" : "Guardar empresa"}
+                aria-pressed={String(saved)}
+            >
+                <svg
+                    class="icon-empty"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                >
+                    <path
+                        d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linejoin="round"></path>
+                </svg>
+                <svg
+                    class="icon-filled"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                >
+                    <path
+                        d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linejoin="round"
+                        fill="currentColor"></path>
+                </svg>
+            </button>
+            <div class="company-identity">
+                <div class="company-avatar">
+                    {
+                        company.logo ? (
+                            <img
+                                src={company.logo}
+                                alt={company.name}
+                                class="logo-img"
+                            />
+                        ) : (
+                            <span>
+                                {company.name.slice(0, 2).toUpperCase()}
+                            </span>
+                        )
+                    }
+                </div>
+                <div>
+                    <h1 class="company-name">
+                        {company.name}
+                        {
+                            company.verificado && (
+                                <span
+                                    class="verified-badge"
+                                    title="Proveedor verificado"
+                                >
+                                    <svg
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 18 18"
+                                        fill="none"
+                                    >
+                                        <circle
+                                            cx="9"
+                                            cy="9"
+                                            r="8"
+                                            stroke="currentColor"
+                                            stroke-width="1.5"
+                                        />
+                                        <path
+                                            d="M5.5 9l2.5 2.5 4.5-4.5"
+                                            stroke="currentColor"
+                                            stroke-width="1.5"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        />
+                                    </svg>
+                                </span>
+                            )
+                        }
+                    </h1>
+                    {
+                        company.actividad && (
+                            <p class="company-actividad">{company.actividad}</p>
+                        )
+                    }
+                </div>
+            </div>
+
+            <div class="company-contact-actions">
+                <a
+                    href={user
+                        ? `/perfil/chats?empresa=${company.$id}`
+                        : `/login?returnTo=${encodeURIComponent(`/empresa/${company.$id}`)}`}
+                    class="btn btn-primary"
+                >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path
+                            d="M1.5 1.5h11a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-.5.5H4.5l-3 3V2a.5.5 0 0 1 .5-.5z"
+                            stroke="currentColor"
+                            stroke-width="1.3"
+                            stroke-linejoin="round"></path>
+                    </svg>
+                    Contactar
+                </a>
+
+                {
+                    (hasPhone || hasEmail) && (
+                        <div class="contact-details">
+                            {hasPhone &&
+                                (user ? (
+                                    <a
+                                        href={`tel:${securePhone}`}
+                                        class="contact-item"
+                                    >
+                                        <svg
+                                            width="14"
+                                            height="14"
+                                            viewBox="0 0 14 14"
+                                            fill="none"
+                                        >
+                                            <path
+                                                d="M2 2.5a1 1 0 0 1 1-.5h2l1 3-1.5 1a8 8 0 0 0 3.5 3.5l1-1.5 3 1v2a1 1 0 0 1-1 1C5.5 12 2 8.5 2 4.5a1 1 0 0 1 0-.5l.5-1.5z"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                                stroke-linejoin="round"
+                                            />
+                                        </svg>
+                                        {securePhone}
+                                    </a>
+                                ) : (
+                                    <a
+                                        href={`/login?returnTo=${encodeURIComponent(`/empresa/${company.$id}`)}`}
+                                        class="contact-item contact-locked"
+                                        title="Inicia sesión para ver el teléfono"
+                                    >
+                                        <svg
+                                            width="14"
+                                            height="14"
+                                            viewBox="0 0 14 14"
+                                            fill="none"
+                                        >
+                                            <rect
+                                                x="3"
+                                                y="6"
+                                                width="8"
+                                                height="6"
+                                                rx="1"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                            />
+                                            <path
+                                                d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                            />
+                                        </svg>
+                                        <span>
+                                            Regístrate para ver teléfono
+                                        </span>
+                                    </a>
+                                ))}
+
+                            {hasEmail &&
+                                (user ? (
+                                    <a
+                                        href={`mailto:${secureEmail}`}
+                                        class="contact-item"
+                                    >
+                                        <svg
+                                            width="14"
+                                            height="14"
+                                            viewBox="0 0 14 14"
+                                            fill="none"
+                                        >
+                                            <rect
+                                                x="1"
+                                                y="3"
+                                                width="12"
+                                                height="8"
+                                                rx="1"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                            />
+                                            <path
+                                                d="M1 4l6 4.5L13 4"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                            />
+                                        </svg>
+                                        {secureEmail}
+                                    </a>
+                                ) : (
+                                    <a
+                                        href={`/login?returnTo=${encodeURIComponent(`/empresa/${company.$id}`)}`}
+                                        class="contact-item contact-locked"
+                                        title="Inicia sesión para ver el email"
+                                    >
+                                        <svg
+                                            width="14"
+                                            height="14"
+                                            viewBox="0 0 14 14"
+                                            fill="none"
+                                        >
+                                            <rect
+                                                x="3"
+                                                y="6"
+                                                width="8"
+                                                height="6"
+                                                rx="1"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                            />
+                                            <path
+                                                d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                            />
+                                        </svg>
+                                        <span>Regístrate para ver email</span>
+                                    </a>
+                                ))}
+                        </div>
+                    )
+                }
+            </div>
+        </div>
+
+        <section class="meta-section">
+            <div class="meta-grid">
+                {
+                    company.direccion && (
+                        <div class="meta-item">
+                            <span class="meta-label">Dirección</span>
+                            <span class="meta-value">{company.direccion}</span>
+                        </div>
+                    )
+                }
+                {
+                    company.poblacion && (
+                        <div class="meta-item">
+                            <span class="meta-label">Ciudad</span>
+                            <span class="meta-value">{company.poblacion}</span>
+                        </div>
+                    )
+                }
+            </div>
+
+            {
+                company.descripcion && (
+                    <div class="description-text">
+                        {company.descripcion
+                            .split("\n\n")
+                            .map((para: string) => (
+                                <p>{para}</p>
+                            ))}
+                    </div>
+                )
+            }
+
+            <div class="tags-grid">
+                {
+                    company.actividad && (
+                        <div class="tag-item">
+                            <span class="tag-label">Actividad</span>
+                            <span class="tag-value">{company.actividad}</span>
+                        </div>
+                    )
+                }
+                {
+                    company.antiguedad != null && (
+                        <div class="tag-item">
+                            <span class="tag-label">Antigüedad</span>
+                            <span class="tag-value">
+                                {company.antiguedad} años
+                            </span>
+                        </div>
+                    )
+                }
+                {
+                    company.pedidoMin != null && (
+                        <div class="tag-item">
+                            <span class="tag-label">Pedido mínimo</span>
+                            <span class="tag-value">
+                                {company.pedidoMin} unidad
+                                {company.pedidoMin !== 1 ? "es" : ""}
+                            </span>
+                        </div>
+                    )
+                }
+                {
+                    company.empleados != null && (
+                        <div class="tag-item">
+                            <span class="tag-label">Empleados</span>
+                            <span class="tag-value">{company.empleados}</span>
+                        </div>
+                    )
+                }
+                {
+                    company.zonaEntrega && (
+                        <div class="tag-item">
+                            <span class="tag-label">Zona de entrega</span>
+                            <span class="tag-value">{company.zonaEntrega}</span>
+                        </div>
+                    )
+                }
+                {
+                    tags.length > 0 && (
+                        <div class="tag-item tag-full">
+                            <span class="tag-label">Categorías</span>
+                            <div class="categories">
+                                {tags.map((t: string) => (
+                                    <span class="cat-tag">{t}</span>
+                                ))}
+                            </div>
+                        </div>
+                    )
+                }
+            </div>
+        </section>
+
+        {
+            reviews.length > 0 && (
+                <section class="reviews-section">
+                    <h2 class="reviews-title">Reseñas</h2>
+                    <div class="reviews-list">
+                        {reviews.map((review: any) => (
+                            <article class="review-card ">
+                                <div class="review-header">
+                                    <div class="reviewer-avatar">
+                                        {review.id_usuario
+                                            ?.slice(0, 2)
+                                            .toUpperCase() ?? "U"}
+                                    </div>
+                                    <div>
+                                        <div class="stars">
+                                            {Array.from({ length: 5 }).map(
+                                                (_, i) => (
+                                                    <span
+                                                        class={`star${i < (review.rating ?? 0) ? " filled" : ""}`}
+                                                    >
+                                                        ★
+                                                    </span>
+                                                ),
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="review-text">{review.texto}</p>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+            )
+        }
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<script is:inline>
+    (function () {
+        const imgs = document.querySelectorAll(".galeria-img");
+        const dots = document.querySelectorAll(".gal-dot");
+        if (!imgs.length) return;
+
+        let current = 0;
+
+        function show(idx) {
+            imgs[current].classList.remove("active");
+            dots[current]?.classList.remove("active");
+            current = (idx + imgs.length) % imgs.length;
+            imgs[current].classList.add("active");
+            dots[current]?.classList.add("active");
+        }
+
+        document
+            .getElementById("gal-prev")
+            ?.addEventListener("click", () => show(current - 1));
+        document
+            .getElementById("gal-next")
+            ?.addEventListener("click", () => show(current + 1));
+
+        dots.forEach((dot) => {
+            dot.addEventListener("click", () => show(Number(dot.dataset.idx)));
+        });
+    })();
+</script>
+
+<style>
+    .detail-page {
+        padding-top: 24px;
+        padding-bottom: 60px;
+        max-width: 860px;
+        display: flex;
+        flex-direction: column;
+        gap: 36px;
+    }
+
+    /* Galería */
+    .galeria-wrap {
+        position: relative;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        max-height: 380px;
+        background: rgba(var(--tint-rgb), 0.03);
+        border: 1px solid var(--border);
+    }
+    .galeria {
+        position: relative;
+        width: 100%;
+        height: 380px;
+    }
+    .galeria-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .galeria-img.active {
+        opacity: 1;
+    }
+
+    .gal-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: rgba(9, 9, 11, 0.7);
+        border: 1px solid var(--border-2);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s;
+        z-index: 2;
+    }
+    .gal-btn:hover {
+        background: rgba(9, 9, 11, 0.9);
+    }
+    .gal-prev {
+        left: 12px;
+    }
+    .gal-next {
+        right: 12px;
+    }
+
+    .gal-dots {
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 6px;
+        z-index: 2;
+    }
+    .gal-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(var(--tint-rgb), 0.4);
+        border: none;
+        cursor: pointer;
+        transition: background 0.15s;
+        padding: 0;
+    }
+    .gal-dot.active {
+        background: rgba(var(--tint-rgb), 0.9);
+    }
+
+    /* Header */
+    .detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+        flex-wrap: wrap;
+    }
+
+    .company-identity {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .save-emp-btn {
+        position: absolute;
+        top: -60px;
+        right: 0;
+        z-index: 2;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition:
+            background 0.15s,
+            color 0.15s;
+    }
+    .save-emp-btn:hover {
+        background: rgba(0, 0, 0, 0.75);
+        color: var(--text);
+    }
+    .save-emp-btn.is-saved {
+        color: var(--text);
+    }
+
+    .save-emp-btn .icon-filled {
+        display: none;
+    }
+    .save-emp-btn.is-saved .icon-empty {
+        display: none;
+    }
+    .save-emp-btn.is-saved .icon-filled {
+        display: block;
+    }
+
+    .company-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.1);
+        border: 1px solid var(--border-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-muted);
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+    .logo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .company-name {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .company-actividad {
+        font-size: 14px;
+        color: var(--text-dim);
+        margin-top: 4px;
+    }
+
+    .verified-badge {
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+    }
+
+    .company-contact-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+    }
+
+    .contact-details {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-end;
+    }
+
+    .contact-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text-muted);
+        transition: color 0.15s;
+    }
+    .contact-item:hover {
+        color: var(--text);
+    }
+    .contact-locked {
+        opacity: 0.6;
+    }
+
+    /* Meta */
+    .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        padding: 20px;
+        background: rgba(var(--tint-rgb), 0.03);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+    .meta-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .meta-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-dim);
+    }
+    .meta-value {
+        font-size: 14px;
+        color: var(--text);
+    }
+
+    .description-text {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .description-text p {
+        font-size: 14px;
+        color: var(--text-muted);
+        line-height: 1.7;
+    }
+
+    .tags-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 20px;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: rgba(var(--tint-rgb), 0.02);
+    }
+    .tag-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .tag-full {
+        grid-column: 1 / -1;
+    }
+    .tag-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--text-dim);
+    }
+    .tag-value {
+        font-size: 13px;
+        color: var(--text-muted);
+    }
+
+    .categories {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+    }
+    .cat-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        background: rgba(var(--tint-rgb), 0.06);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    /* Reviews */
+    .reviews-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+    .reviews-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .review-card {
+        padding: 16px;
+    }
+    .review-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+    .reviewer-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+    .stars {
+        display: flex;
+        gap: 2px;
+    }
+    .star {
+        font-size: 14px;
+        color: var(--text-dim);
+    }
+    .star.filled {
+        color: var(--text);
+    }
+    .review-text {
+        font-size: 13px;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+        .galeria {
+            height: 220px;
+        }
+        .detail-header {
+            flex-direction: column;
+            gap: 16px;
+        }
+        .company-identity {
+            gap: 12px;
+        }
+        .company-avatar {
+            width: 48px;
+            height: 48px;
+            font-size: 16px;
+        }
+        .company-name {
+            font-size: 22px;
+        }
+
+        .company-contact-actions {
+            align-items: stretch;
+            width: 100%;
+        }
+        .contact-details {
+            align-items: flex-start;
+        }
+
+        .meta-grid {
+            grid-template-columns: 1fr;
+            padding: 16px;
+        }
+        .tags-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .galeria {
+            height: 180px;
+        }
+        .company-name {
+            font-size: 20px;
+        }
+    }
+</style>
+
+<script>
+    document
+        .querySelectorAll(".save-emp-btn[data-empresa-id]")
+        .forEach(function (btn) {
+            btn.addEventListener("click", async function () {
+                if (btn.getAttribute("data-auth") !== "true") {
+                    window.location.href =
+                        "/login?returnTo=" +
+                        encodeURIComponent(window.location.href);
+                    return;
+                }
+                const empresaId = btn.getAttribute("data-empresa-id");
+                btn.disabled = true;
+                try {
+                    const res = await fetch("/api/empresas/save", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ empresaId }),
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const saved = data.saved === true;
+                        btn.classList.toggle("is-saved", saved);
+                        btn.setAttribute("aria-pressed", String(saved));
+                        btn.title = saved
+                            ? "Quitar de guardados"
+                            : "Guardar empresa";
+                        btn.setAttribute(
+                            "aria-label",
+                            saved ? "Quitar de guardados" : "Guardar empresa",
+                        );
+                    } else if (res.status === 401) {
+                        window.location.href =
+                            "/login?returnTo=" +
+                            encodeURIComponent(window.location.href);
+                    }
+                } catch (e) {
+                    console.error("[Empresa Detail] Error toggling save:", e);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+</script>

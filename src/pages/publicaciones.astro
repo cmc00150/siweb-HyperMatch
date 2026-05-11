@@ -1,0 +1,609 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeaderBase from "../components/Header/HeaderBase.astro";
+import Footer from "../components/Footer.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import PublicationCard from "../components/PublicationCard.astro";
+import FilterSidebar from "../components/FilterSidebar.astro";
+import {
+    createPublicClient,
+    createSessionClient,
+    DATABASE_ID,
+    PUB_COLL,
+    EMPRESAS_COLL,
+    GUARDADOS_PUB_COLL,
+    withTimeout,
+} from "../lib/appwrite.server";
+import { Query } from "node-appwrite";
+import { getSectorBySlug } from "../lib/sectors";
+import { getCategoriaBySlug } from "../lib/categorias";
+
+const params = Astro.url.searchParams;
+const tipo = params.get("tipo") ?? "";
+const q = params.get("q") ?? "";
+const order = params.get("order") ?? "desc";
+const limitParam = parseInt(params.get("limit") ?? "10");
+const limit = [10, 50, 200].includes(limitParam) ? limitParam : 10;
+const from = params.get("from") ?? "";
+
+// Company-level filters (same as empresas.astro)
+const sector = params.get("sector") ?? "";
+const grupo = params.get("grupo") ?? "";
+const actividad = params.get("actividad") ?? "";
+const verified = params.get("verified") ?? "";
+const pedidoMin = params.get("pedidoMin") ?? "";
+const empMin = params.get("empMin") ?? "";
+const empMax = params.get("empMax") ?? "";
+const zonaEntrega = params.get("zonaEntrega") ?? "";
+const localizacion = params.get("localizacion") ?? "";
+const tags = params.getAll("tags");
+
+// Determine breadcrumb trail from 'from' parameter.
+// Without context:  Inicio > Resultados
+// With context:     Inicio > {Sector/Categoría} > Resultados
+let pubCrumbs: { label: string; href?: string }[] = [];
+
+if (from) {
+    let contextLabel = "";
+    let contextHref = "";
+
+    if (from.startsWith("/sector/")) {
+        const slug = from.replace("/sector/", "");
+        const sectorData = getSectorBySlug(slug);
+        if (sectorData) {
+            contextLabel = sectorData.Sector;
+            contextHref = from;
+        }
+    } else if (from.startsWith("/categoria/")) {
+        const slug = from.replace("/categoria/", "");
+        const catData = getCategoriaBySlug(slug);
+        if (catData) {
+            contextLabel = catData.titulo;
+            contextHref = from;
+        }
+    }
+
+    if (contextLabel) {
+        pubCrumbs = [
+            { label: "Inicio", href: "/" },
+            { label: contextLabel, href: contextHref },
+            { label: "Resultados" },
+        ];
+    } else {
+        pubCrumbs = [
+            { label: "Inicio", href: "/" },
+            { label: "Resultados" },
+        ];
+    }
+} else {
+    pubCrumbs = [
+        { label: "Inicio", href: "/" },
+        { label: "Resultados" },
+    ];
+}
+
+let rawDocs: any[] = [];
+let fetchError = false;
+
+// Step 1: If any company-level filter is active, resolve matching company IDs first
+const hasCompanyFilters =
+    sector ||
+    grupo ||
+    actividad ||
+    verified === "true" ||
+    pedidoMin ||
+    empMin ||
+    empMax ||
+    zonaEntrega ||
+    localizacion ||
+    tags.length > 0;
+let companyIds: string[] | null = null;
+
+if (hasCompanyFilters) {
+    // Sólo necesitamos los IDs — Query.select reduce el payload.
+    const cQueries: string[] = [Query.limit(100), Query.select(["$id"])];
+    if (sector) cQueries.push(Query.equal("sector", [sector]));
+    if (grupo) cQueries.push(Query.equal("grupo", [grupo]));
+    if (actividad) cQueries.push(Query.equal("actividad", [actividad]));
+    if (verified === "true") cQueries.push(Query.equal("verificado", [true]));
+    // pedidoMin: el filtro es "muestra empresas cuyo mínimo de pedido sea
+    // ≤ X uds." (consistente con EmpresasListIsland).
+    if (pedidoMin)
+        cQueries.push(Query.lessThanEqual("pedidoMin", parseInt(pedidoMin)));
+    if (empMin)
+        cQueries.push(Query.greaterThanEqual("empleados", parseInt(empMin)));
+    if (empMax)
+        cQueries.push(Query.lessThanEqual("empleados", parseInt(empMax)));
+    if (zonaEntrega) cQueries.push(Query.equal("zonaEntrega", [zonaEntrega]));
+    if (localizacion) cQueries.push(Query.equal("poblacion", [localizacion]));
+    // tags es un atributo array → contains, no equal.
+    if (tags.length > 0) cQueries.push(Query.contains("tags", tags));
+
+    try {
+        const { databases } = createPublicClient();
+        const result = await withTimeout(
+            databases.listDocuments(DATABASE_ID, EMPRESAS_COLL, cQueries),
+            4000,
+            "empresas.list-for-pubs",
+        );
+        companyIds = result.documents.map((d: any) => d.$id);
+    } catch (e: any) {
+        console.error("[AppWrite empresas filter]", e?.message ?? e);
+        fetchError = true;
+    }
+}
+
+// Step 2: Query publications, optionally scoped to matching companies
+if (!fetchError) {
+    if (companyIds !== null && companyIds.length === 0) {
+        // No company matches → no publications
+        rawDocs = [];
+    } else {
+        const queries: string[] = [
+            Query.limit(limit),
+            order === "asc"
+                ? Query.orderAsc("$createdAt")
+                : Query.orderDesc("$createdAt"),
+        ];
+        // Filtramos publicaciones por la back-relation `empresa` (N:1 a empresas).
+        // Appwrite acepta un array de IDs para "está en cualquiera de estos".
+        if (companyIds !== null && companyIds.length > 0) {
+            queries.push(Query.equal("empresa", companyIds));
+        }
+        // Note: "tipo" is NOT queried via AppWrite (field lacks index) — filtered client-side below
+
+        try {
+            const { databases } = createPublicClient();
+            const result = await withTimeout(
+                databases.listDocuments(DATABASE_ID, PUB_COLL, queries),
+                4000,
+                "publicaciones.list",
+            );
+            rawDocs = result.documents;
+        } catch (e: any) {
+            console.error("[AppWrite publicaciones]", e?.message ?? e);
+            fetchError = true;
+        }
+    }
+}
+
+// Client-side tipo filter using relationships
+if (tipo && rawDocs.length > 0) {
+    rawDocs = rawDocs.filter((doc: any) => {
+        if (tipo === "stock") return !!doc.publicacionesStock;
+        if (tipo === "propuesta") return !!doc.publicacionesPropuesta;
+        return true;
+    });
+}
+
+function timeAgo(dateStr: string): string {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const h = Math.floor(diff / 3_600_000);
+    if (h < 24) return `${h}H AGO`;
+    return `${Math.floor(h / 24)}D AGO`;
+}
+
+function initials(name: string): string {
+    return name
+        .split(" ")
+        .slice(0, 2)
+        .map((w: string) => w[0])
+        .join("")
+        .toUpperCase();
+}
+
+const publications = rawDocs.map((doc: any) => {
+    // doc.empresa es la relación N:1 a empresas, autopoblada (depth 1).
+    const empresa = doc.empresa ?? null;
+    const empresaName = empresa?.name ?? "Empresa";
+    const base = {
+        id: doc.$id,
+        companyName: empresaName,
+        companyInitials: initials(empresaName),
+        timeAgo: timeAgo(doc.$createdAt),
+        title: doc.titulo || doc.titular,
+        description: doc.descripcion,
+        hasBanner: !!doc.imagen,
+    };
+    if (doc.publicacionesStock) {
+        return {
+            ...base,
+            type: "stock" as const,
+            available: doc.publicacionesStock.cantidadDisponible,
+            unit: doc.publicacionesStock.unit,
+            price: doc.publicacionesStock.precioUnidad,
+        };
+    }
+    const joined = doc.publicacionesPropuesta?.colaboradores?.length ?? 0;
+    const goal = doc.publicacionesPropuesta?.goal ?? 1;
+    return {
+        ...base,
+        type: "proposal" as const,
+        progress: Math.round((joined / goal) * 100),
+        companiesNeeded: Math.max(0, goal - joined),
+    };
+});
+
+const showVerMas = publications.length >= limit;
+const nextLimitParams = new URLSearchParams(params.toString());
+nextLimitParams.set("limit", String(limit + limit));
+const verMasHref = `/publicaciones?${nextLimitParams.toString()}`;
+
+const user = Astro.locals.user;
+const isLoggedIn = !!user;
+
+let savedPubIds = new Set<string>();
+if (isLoggedIn && publications.length > 0) {
+    try {
+        const { databases } = createSessionClient(Astro.locals.session!);
+        const pubIds = publications.map((p) => p.id);
+
+        // AppWrite limits query arrays, but for 10-50 it's fine.
+        const savedRes = await withTimeout(
+            databases.listDocuments(DATABASE_ID, GUARDADOS_PUB_COLL, [
+                Query.equal("id_usuario", user.$id),
+                Query.equal("id_publicacion", pubIds),
+                Query.limit(pubIds.length),
+            ]),
+            2000,
+            "publicaciones.saved",
+        );
+        savedRes.documents.forEach((doc: any) =>
+            savedPubIds.add(doc.id_publicacion),
+        );
+    } catch (e: any) {
+        console.error("[AppWrite guardados_pub]", e?.message ?? e);
+    }
+}
+
+const currentFilters = {
+    tipo,
+    sector,
+    grupo,
+    actividad,
+    verified,
+    pedidoMin,
+    empMin,
+    empMax,
+    zonaEntrega,
+    localizacion,
+    tags,
+};
+
+const activeFilterCount =
+    (tipo ? 1 : 0) +
+    (sector || grupo || actividad ? 1 : 0) +
+    (verified === "true" ? 1 : 0) +
+    (pedidoMin ? 1 : 0) +
+    (empMin || empMax ? 1 : 0) +
+    (zonaEntrega ? 1 : 0) +
+    (localizacion ? 1 : 0) +
+    tags.length;
+---
+
+<BaseLayout title="Publicaciones — HyperMatch">
+    <HeaderBase />
+<Breadcrumbs crumbs={pubCrumbs} />
+
+    <main class="results-page container">
+        <FilterSidebar
+            showTipoFilter
+            action="/publicaciones"
+            searchQuery={q}
+            fromParam={from}
+            currentFilters={currentFilters}
+        />
+
+        <div class="results-content">
+            <div class="results-tabs">
+                <a href={`/empresas?${params.toString()}`} class="tab"
+                    >Empresas</a
+                >
+                <a
+                    href={`/publicaciones?${params.toString()}`}
+                    class="tab active">Publicaciones</a
+                >
+            </div>
+
+            <hr class="tab-divider" />
+
+            <div class="results-controls">
+                <button
+                    type="button"
+                    class="btn btn-ghost btn-sm filters-trigger"
+                    data-open-filters
+                >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path
+                            d="M1 3h12M3 7h8M5 11h4"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"></path>
+                    </svg>
+                    Filtros
+                    {
+                        activeFilterCount > 0 && (
+                            <span class="filters-badge">
+                                {activeFilterCount}
+                            </span>
+                        )
+                    }
+                </button>
+                <span class="results-count">
+                    {
+                        fetchError
+                            ? "—"
+                            : `${publications.length} resultado${publications.length !== 1 ? "s" : ""}${tipo ? ` · ${tipo}` : ""}${localizacion ? ` · ${localizacion}` : ""}`
+                    }
+                </span>
+                <div class="controls-right">
+                    <div class="control-group">
+                        <span class="control-label">Ordenar</span>
+                        <select
+                            class="control-select"
+                            onchange="updateParam('order', this.value)"
+                        >
+                            <option value="desc" selected={order === "desc"}
+                                >Más recientes</option
+                            >
+                            <option value="asc" selected={order === "asc"}
+                                >Más antiguos</option
+                            >
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <span class="control-label">Mostrar</span>
+                        <select
+                            class="control-select"
+                            onchange="updateParam('limit', this.value)"
+                        >
+                            <option value="10" selected={limit === 10}
+                                >10</option
+                            >
+                            <option value="50" selected={limit === 50}
+                                >50</option
+                            >
+                            <option value="200" selected={limit === 200}
+                                >200</option
+                            >
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            {
+                fetchError && (
+                    <p
+                        class="error-msg"
+                        style="font-size: 13px; margin-bottom: 16px;"
+                    >
+                        Error al conectar con la base de datos. Verifica la
+                        configuración de AppWrite.
+                    </p>
+                )
+            }
+
+            <div class="results-grid">
+                {
+                    publications.map((p) => (
+                        <PublicationCard
+                            {...p}
+                            showSave={true}
+                            isLoggedIn={isLoggedIn}
+                            initialSaved={savedPubIds.has(p.id)}
+                        />
+                    ))
+                }
+                {
+                    !fetchError && publications.length === 0 && (
+                        <div class="empty-state">
+                            <p>
+                                No se encontraron publicaciones con estos
+                                filtros.
+                            </p>
+                            <a
+                                href="/publicaciones"
+                                class="btn btn-ghost"
+                                style="margin-top: 12px;"
+                            >
+                                Limpiar filtros
+                            </a>
+                        </div>
+                    )
+                }
+            </div>
+
+            {
+                showVerMas && (
+                    <div class="load-more">
+                        <a href={verMasHref} class="btn btn-ghost">
+                            Ver más
+                        </a>
+                    </div>
+                )
+            }
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .results-page {
+        display: flex;
+        gap: 28px;
+        padding-top: 20px;
+        padding-bottom: 60px;
+        align-items: flex-start;
+    }
+
+    .results-content {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .results-tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+        width: fit-content;
+    }
+
+    .tab {
+        padding: 8px 22px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .tab:hover {
+        color: var(--text);
+    }
+    .tab.active {
+        background: var(--bg-elevated);
+        color: var(--text);
+    }
+
+    .tab-divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 16px 0;
+    }
+
+    .results-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .results-count {
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
+    .controls-right {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .control-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .control-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        white-space: nowrap;
+    }
+
+    .control-select {
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text-muted);
+        font-size: 12px;
+        padding: 4px 8px;
+        cursor: pointer;
+        outline: none;
+    }
+    .control-select:hover {
+        border-color: var(--border-2);
+    }
+
+    .error-msg {
+        color: #ff8080;
+    }
+
+    .empty-state {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-dim);
+        font-size: 14px;
+    }
+
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+
+    .load-more {
+        display: flex;
+        justify-content: center;
+        padding: 32px 0 0;
+    }
+
+    .filters-trigger {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        box-sizing: border-box;
+    }
+    .filters-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 6px;
+        border-radius: var(--radius-full);
+        background: var(--text);
+        color: var(--text-contrast);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    @media (max-width: 1024px) {
+        .results-page {
+            flex-direction: column;
+            gap: 16px;
+        }
+        .filters-trigger {
+            display: inline-flex;
+            width: 128px;
+            height: 40px;
+            padding: 0 12px;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .results-grid {
+            grid-template-columns: 1fr;
+        }
+        .results-controls {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        .controls-right {
+            justify-content: space-between;
+            width: 100%;
+        }
+        .tab {
+            padding: 8px 18px;
+            font-size: 13px;
+        }
+    }
+</style>
+
+<script is:inline>
+    function updateParam(key, value) {
+        const url = new URL(window.location.href);
+        url.searchParams.set(key, value);
+        window.location.href = url.toString();
+    }
+</script>

@@ -1,0 +1,940 @@
+---
+import { getAllSectors } from "../lib/sectors";
+import { CATEGORIAS } from "../lib/categorias";
+import CatDropdowns from "./CatDropdowns.astro";
+
+interface Props {
+    showTipoFilter?: boolean;
+    searchQuery?: string;
+    fromParam?: string;
+    action?: string;
+    currentFilters?: {
+        tipo?: string;
+        sector?: string;
+        grupo?: string;
+        actividad?: string;
+        verified?: string;
+        pedidoMin?: string;
+        empMin?: string;
+        empMax?: string;
+        zonaEntrega?: string;
+        localizacion?: string;
+        tags?: string[];
+    };
+}
+
+const {
+    showTipoFilter = false,
+    searchQuery = "",
+    fromParam = "",
+    action = "/empresas",
+    currentFilters = {},
+} = Astro.props;
+
+const sectores = getAllSectors();
+const activeTags = currentFilters.tags ?? [];
+
+const activeSector = currentFilters.sector ?? "";
+const activeGrupo = currentFilters.grupo ?? "";
+const activeActividad = currentFilters.actividad ?? "";
+
+const taxLabel = activeActividad
+    ? activeActividad.includes(" - ")
+        ? activeActividad.split(" - ")[1]
+        : activeActividad
+    : activeGrupo
+      ? activeGrupo.split(":")[0].trim()
+      : activeSector
+        ? activeSector
+        : "Todos los sectores";
+---
+
+<div class="drawer-backdrop" id="filters-backdrop" aria-hidden="true"></div>
+
+<aside class="filter-sidebar" id="filter-sidebar" aria-label="Filtros">
+    <div class="filter-header" style="justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path
+                    d="M2 4h12M4 8h8M6 12h4"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"></path>
+            </svg>
+            <span>Filtros</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <a
+                href={action}
+                class="icon-btn"
+                title="Limpiar filtros"
+                aria-label="Limpiar filtros"
+                style="color: var(--text-dim);"
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-brush-cleaning-icon lucide-brush-cleaning"
+                    ><path d="m16 22-1-4"></path><path
+                        d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"
+                    ></path><path
+                        d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"
+                    ></path><path d="m8 22 1-4"></path></svg
+                >
+            </a>
+            <button
+                type="button"
+                class="filter-close icon-btn"
+                id="filters-close"
+                aria-label="Cerrar filtros"
+            >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path
+                        d="M3 3l10 10M13 3L3 13"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <form class="filter-form" method="GET" action={action}>
+        <div style="margin-bottom: 16px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                Aplicar Filtros
+            </button>
+        </div>
+
+        {searchQuery && <input type="hidden" name="q" value={searchQuery} />}
+        {fromParam && <input type="hidden" name="from" value={fromParam} />}
+
+        {
+            /* Hidden taxonomy inputs — escritos por el JS al hacer click en el árbol */
+        }
+        <input
+            type="hidden"
+            name="sector"
+            value={activeSector}
+            id="tax-sector"
+        />
+        <input type="hidden" name="grupo" value={activeGrupo} id="tax-grupo" />
+        <input
+            type="hidden"
+            name="actividad"
+            value={activeActividad}
+            id="tax-actividad"
+        />
+
+        <label class="filter-check">
+            <input
+                type="checkbox"
+                name="verified"
+                value="true"
+                checked={currentFilters.verified === "true"}
+            />
+            <span class="checkmark"></span>
+            <span>Solo verificadas</span>
+        </label>
+
+        {
+            showTipoFilter && (
+                <div class="filter-group">
+                    <p class="filter-label">Tipo</p>
+                    <div class="tipo-tabs">
+                        <label class="tipo-opt">
+                            <input
+                                type="radio"
+                                name="tipo"
+                                value="propuesta"
+                                checked={
+                                    !currentFilters.tipo ||
+                                    currentFilters.tipo === "propuesta"
+                                }
+                            />
+                            <span>Propuesta</span>
+                        </label>
+                        <label class="tipo-opt">
+                            <input
+                                type="radio"
+                                name="tipo"
+                                value="stock"
+                                checked={currentFilters.tipo === "stock"}
+                            />
+                            <span>Stock</span>
+                        </label>
+                    </div>
+                </div>
+            )
+        }
+
+        <div class="filter-group">
+            <label class="filter-label" for="pedido-min"
+                >Pedido mínimo (uds.)</label
+            >
+            <input
+                type="number"
+                id="pedido-min"
+                name="pedidoMin"
+                placeholder="Ej. 100"
+                class="input"
+                value={currentFilters.pedidoMin ?? ""}
+                min="0"
+            />
+        </div>
+
+        {/* Sector tree (Desplegable.png style — sector > grupo > actividad) */}
+        <div class="filter-group">
+            <p class="filter-label">Sector</p>
+            <div class="tree-summary">
+                <span class="tree-summary-label">{taxLabel}</span>
+                {
+                    (activeSector || activeGrupo || activeActividad) && (
+                        <button
+                            type="button"
+                            class="tree-clear"
+                            id="tax-clear"
+                            title="Quitar filtro"
+                        >
+                            ×
+                        </button>
+                    )
+                }
+            </div>
+            <div class="tax-tree">
+                {
+                    sectores.map((s) => {
+                        const sectorActive = activeSector === s.Sector;
+                        const grupoMatch = s.Grupos.some(
+                            (g) => g.Grupo === activeGrupo,
+                        );
+                        const actividadMatch = s.Grupos.some((g) =>
+                            g.Actividades.includes(activeActividad),
+                        );
+                        const sectorOpen =
+                            sectorActive || grupoMatch || actividadMatch;
+                        return (
+                            <details
+                                class="tree-node level-1"
+                                open={sectorOpen}
+                            >
+                                <summary class="tree-row">
+                                    <span class="tree-caret" />
+                                    <button
+                                        type="button"
+                                        class={`tree-label ${sectorActive ? "is-active" : ""}`}
+                                        data-tax-type="sector"
+                                        data-tax-value={s.Sector}
+                                    >
+                                        {s.Sector}
+                                    </button>
+                                </summary>
+                                <div class="tree-children">
+                                    {s.Grupos.map((g) => {
+                                        const grupoActive =
+                                            activeGrupo === g.Grupo;
+                                        const actMatch =
+                                            g.Actividades.includes(
+                                                activeActividad,
+                                            );
+                                        const grupoOpen =
+                                            grupoActive || actMatch;
+                                        return (
+                                            <details
+                                                class="tree-node level-2"
+                                                open={grupoOpen}
+                                            >
+                                                <summary class="tree-row">
+                                                    <span class="tree-caret" />
+                                                    <button
+                                                        type="button"
+                                                        class={`tree-label ${grupoActive ? "is-active" : ""}`}
+                                                        data-tax-type="grupo"
+                                                        data-tax-value={g.Grupo}
+                                                    >
+                                                        {g.Grupo.split(
+                                                            ":",
+                                                        )[0].trim()}
+                                                    </button>
+                                                </summary>
+                                                <div class="tree-children">
+                                                    {g.Actividades.map((a) => {
+                                                        const actActive =
+                                                            activeActividad ===
+                                                            a;
+                                                        return (
+                                                            <div class="tree-row leaf">
+                                                                <button
+                                                                    type="button"
+                                                                    class={`tree-label ${actActive ? "is-active" : ""}`}
+                                                                    data-tax-type="actividad"
+                                                                    data-tax-value={
+                                                                        a
+                                                                    }
+                                                                >
+                                                                    {a.includes(
+                                                                        " - ",
+                                                                    )
+                                                                        ? a.split(
+                                                                              " - ",
+                                                                          )[1]
+                                                                        : a}
+                                                                </button>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </details>
+                                        );
+                                    })}
+                                </div>
+                            </details>
+                        );
+                    })
+                }
+            </div>
+        </div>
+
+        {/* Categorías (Tags) */}
+        <div class="filter-group">
+            <p class="filter-label">Categorías</p>
+            <CatDropdowns activeTags={activeTags} />
+        </div>
+
+        <div class="filter-group">
+            <p class="filter-label">Número de empleados</p>
+            <div class="range-inputs">
+                <input
+                    type="number"
+                    name="empMin"
+                    placeholder="20"
+                    class="input range-input"
+                    value={currentFilters.empMin ?? ""}
+                    min="0"
+                />
+                <span class="range-sep">—</span>
+                <input
+                    type="number"
+                    name="empMax"
+                    placeholder="2000"
+                    class="input range-input"
+                    value={currentFilters.empMax ?? ""}
+                    min="0"
+                />
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label" for="zona-entrega">Zona de entrega</label>
+            <input
+                type="text"
+                id="zona-entrega"
+                name="zonaEntrega"
+                placeholder="Ej. España"
+                class="input"
+                value={currentFilters.zonaEntrega ?? ""}
+            />
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label" for="localizacion">Localización</label>
+            <input
+                type="text"
+                id="localizacion"
+                name="localizacion"
+                placeholder="Ej. Madrid"
+                class="input"
+                value={currentFilters.localizacion ?? ""}
+            />
+        </div>
+    </form>
+</aside>
+
+<script is:inline>
+    /* --- Pills: toggle selected class + auto-check parent subcategory --- */
+    document.querySelectorAll(".item-cb").forEach(function (cb) {
+        cb.addEventListener("change", function () {
+            var pill = this.closest(".item-pill");
+            if (pill) pill.classList.toggle("selected", this.checked);
+            if (this.checked) {
+                var row = this.closest(".subcat-row");
+                var parentCb = row && row.querySelector(".subcat-cb");
+                if (parentCb && !parentCb.checked) parentCb.checked = true;
+            }
+        });
+    });
+
+    /* --- Form submission: build URL preserving order/limit from current URL --- */
+    document.querySelectorAll(".filter-form").forEach(function (form) {
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var data = new FormData(this);
+            var current = new URLSearchParams(window.location.search);
+            var params = new URLSearchParams();
+            // Preserve sort/pagination params that the form doesn't control
+            ["order", "limit"].forEach(function (k) {
+                if (current.has(k)) params.set(k, current.get(k));
+            });
+            for (var pair of data.entries()) {
+                var key = pair[0],
+                    value = pair[1];
+                if (value !== "" && value !== null && value !== undefined) {
+                    params.append(key, String(value));
+                }
+            }
+            window.location.href = this.action + "?" + params.toString();
+        });
+    });
+
+    /* --- Taxonomy tree: only ONE selection across sector/grupo/actividad --- */
+    (function () {
+        const sectorInput = document.getElementById("tax-sector");
+        const grupoInput = document.getElementById("tax-grupo");
+        const actividadInput = document.getElementById("tax-actividad");
+        const summaryLabel = document.querySelector(".tree-summary-label");
+        const clearBtn = document.getElementById("tax-clear");
+        if (!sectorInput || !grupoInput || !actividadInput) return;
+
+        function setActive(type, value, displayLabel) {
+            sectorInput.value = type === "sector" ? value : "";
+            grupoInput.value = type === "grupo" ? value : "";
+            actividadInput.value = type === "actividad" ? value : "";
+            if (summaryLabel) summaryLabel.textContent = displayLabel;
+            document
+                .querySelectorAll(".tree-label.is-active")
+                .forEach(function (el) {
+                    el.classList.remove("is-active");
+                });
+            const sel = document.querySelector(
+                '.tree-label[data-tax-type="' +
+                    type +
+                    '"][data-tax-value="' +
+                    CSS.escape(value) +
+                    '"]',
+            );
+            if (sel) sel.classList.add("is-active");
+        }
+
+        document.querySelectorAll(".tree-label").forEach(function (btn) {
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const type = btn.dataset.taxType;
+                const value = btn.dataset.taxValue;
+                const isActive = btn.classList.contains("is-active");
+                if (isActive) {
+                    // toggle off
+                    sectorInput.value = "";
+                    grupoInput.value = "";
+                    actividadInput.value = "";
+                    if (summaryLabel)
+                        summaryLabel.textContent = "Todos los sectores";
+                    btn.classList.remove("is-active");
+                    return;
+                }
+                const display =
+                    type === "actividad" && value.includes(" - ")
+                        ? value.split(" - ")[1]
+                        : type === "grupo"
+                          ? value.split(":")[0].trim()
+                          : value;
+                setActive(type, value, display);
+
+                // Trigger form submission since we updated hidden inputs
+                const form = document.querySelector(".filter-form");
+                if (form)
+                    form.dispatchEvent(
+                        new Event("submit", {
+                            cancelable: true,
+                            bubbles: true,
+                        }),
+                    );
+            });
+        });
+
+        /* clicking the caret toggles open/close — handled natively by <details>.
+       We only need to prevent the inner button click from toggling the parent. */
+        document.querySelectorAll(".tree-row").forEach(function (row) {
+            row.addEventListener("click", function (e) {
+                // If the click came from the .tree-label button, prevent the <summary>
+                // from toggling the <details> open state.
+                if (e.target.closest(".tree-label")) {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener("click", function () {
+                sectorInput.value = "";
+                grupoInput.value = "";
+                actividadInput.value = "";
+                if (summaryLabel)
+                    summaryLabel.textContent = "Todos los sectores";
+                document
+                    .querySelectorAll(".tree-label.is-active")
+                    .forEach(function (el) {
+                        el.classList.remove("is-active");
+                    });
+
+                const form = document.querySelector(".filter-form");
+                if (form)
+                    form.dispatchEvent(
+                        new Event("submit", {
+                            cancelable: true,
+                            bubbles: true,
+                        }),
+                    );
+            });
+        }
+    })();
+
+    /* --- Close cat-dropdowns when clicking outside (desktop) --- */
+    document.addEventListener("click", function (e) {
+        if (window.innerWidth <= 1024) return;
+        if (e.target.closest(".cat-dropdown-wrap")) return;
+        document
+            .querySelectorAll(".cat-dropdown-wrap[open]")
+            .forEach(function (wrap) {
+                wrap.open = false;
+            });
+    });
+
+    /* --- Mobile drawer behavior --- */
+    (function () {
+        var sidebar = document.getElementById("filter-sidebar");
+        var backdrop = document.getElementById("filters-backdrop");
+        var closeBtn = document.getElementById("filters-close");
+        if (!sidebar || !backdrop) return;
+
+        function openDrawer() {
+            sidebar.classList.add("is-open");
+            backdrop.classList.add("is-open");
+            document.body.classList.add("drawer-open");
+        }
+        function closeDrawer() {
+            sidebar.classList.remove("is-open");
+            backdrop.classList.remove("is-open");
+            document.body.classList.remove("drawer-open");
+        }
+
+        document.addEventListener("click", function (e) {
+            var trigger = e.target.closest("[data-open-filters]");
+            if (trigger) {
+                e.preventDefault();
+                openDrawer();
+            }
+        });
+        backdrop.addEventListener("click", closeDrawer);
+        if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && sidebar.classList.contains("is-open"))
+                closeDrawer();
+        });
+    })();
+</script>
+
+<style>
+    .filter-sidebar {
+        padding: 20px;
+        /* overflow: visible — keeps position:absolute cat-panels from being clipped */
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        width: 260px;
+        flex-shrink: 0;
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg, 12px);
+    }
+
+    .filter-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 20px;
+    }
+
+    .filter-form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .filter-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        letter-spacing: 0.02em;
+    }
+
+    .filter-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: color 0.15s;
+    }
+    .filter-check:hover {
+        color: var(--text);
+    }
+    .filter-check.small {
+        font-size: 13px;
+    }
+    .filter-check.indent {
+        padding-left: 16px;
+    }
+
+    .filter-check input[type="checkbox"],
+    .filter-check input[type="radio"] {
+        display: none;
+    }
+
+    .checkmark {
+        width: 16px;
+        height: 16px;
+        border: 1px solid var(--border-2);
+        border-radius: 4px;
+        flex-shrink: 0;
+        background: var(--bg-surface);
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .checkmark.radio {
+        border-radius: 50%;
+    }
+
+    .filter-check input:checked + .checkmark {
+        background: var(--text);
+        border-color: var(--text);
+    }
+    .filter-check input:checked + .checkmark::after {
+        content: "";
+        width: 9px;
+        height: 6px;
+        border-left: 2px solid var(--text-contrast);
+        border-bottom: 2px solid var(--text-contrast);
+        transform: rotate(-45deg) translateY(-1px);
+        display: block;
+    }
+    .filter-check input:checked + .checkmark.radio::after {
+        width: 6px;
+        height: 6px;
+        border: none;
+        background: var(--text-contrast);
+        border-radius: 50%;
+        transform: none;
+    }
+
+    .tipo-tabs {
+        display: flex;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .tipo-opt {
+        flex: 1;
+        cursor: pointer;
+    }
+    .tipo-opt input {
+        display: none;
+    }
+    .tipo-opt span {
+        display: block;
+        text-align: center;
+        padding: 6px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-dim);
+        transition: all 0.15s;
+    }
+    .tipo-opt input:checked + span {
+        background: var(--bg-elevated);
+        color: var(--text);
+    }
+
+    /* --- Taxonomy tree (sector / grupo / actividad) --- */
+    .tree-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+    .tree-summary-label {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .tree-clear {
+        background: none;
+        border: none;
+        color: var(--text-dim);
+        font-size: 16px;
+        line-height: 1;
+        padding: 2px 6px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+    }
+    .tree-clear:hover {
+        color: var(--text);
+        background: var(--bg-raised);
+    }
+
+    .tax-tree {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 6px 4px;
+        max-height: 320px;
+        overflow-y: auto;
+    }
+
+    .tree-node summary {
+        list-style: none;
+        cursor: pointer;
+    }
+    .tree-node summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .tree-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 4px;
+        border-radius: var(--radius-sm);
+        transition: background 0.15s;
+    }
+    .tree-row:hover {
+        background: var(--bg-raised);
+    }
+    .tree-row.leaf {
+        padding-left: 22px;
+    }
+
+    .tree-caret {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M3 2l4 3-4 3z' fill='%23888'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+        transition: transform 0.15s;
+    }
+    .tree-node[open] > summary > .tree-row > .tree-caret {
+        transform: rotate(90deg);
+    }
+
+    .tree-label {
+        flex: 1;
+        text-align: left;
+        background: none;
+        border: none;
+        font: inherit;
+        color: var(--text-muted);
+        font-size: 13px;
+        padding: 2px 4px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+    }
+    .tree-label:hover {
+        color: var(--text);
+    }
+    .tree-label.is-active {
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    .level-2 .tree-label {
+        font-size: 12.5px;
+    }
+    .level-2 .tree-row {
+        padding-left: 18px;
+    }
+    .tree-row.leaf .tree-label {
+        font-size: 12px;
+        color: var(--text-dim);
+    }
+    .tree-row.leaf .tree-label:hover {
+        color: var(--text-muted);
+    }
+    .tree-row.leaf .tree-label.is-active {
+        color: var(--text);
+    }
+
+    .tree-children {
+        border-left: 1px solid var(--border);
+        margin-left: 9px;
+        padding-left: 4px;
+    }
+
+    /* --- Categorías accordion --- */
+    .filter-accordion {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+    }
+
+    .filter-accordion summary {
+        padding: 9px 12px;
+        font-size: 13px;
+        color: var(--text-muted);
+        cursor: pointer;
+        list-style: none;
+        background: var(--bg-surface);
+        transition: background 0.15s;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .filter-accordion summary:hover {
+        background: var(--bg-raised);
+    }
+    .filter-accordion summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .accordion-body {
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        max-height: 260px;
+        overflow-y: auto;
+    }
+
+    .subcat-filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .subcat-filter-name {
+        font-weight: 600;
+    }
+    .subcat-filter-items {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .range-inputs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .range-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .range-sep {
+        font-size: 12px;
+        color: var(--text-dim);
+        flex-shrink: 0;
+    }
+
+    .filter-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .filter-actions-clear,
+    .filter-actions-apply {
+        width: 100%;
+        text-align: center;
+        justify-content: center;
+    }
+
+    .filter-close {
+        display: none; /* hidden on desktop; shown via media query in drawer mode */
+        margin-left: auto;
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-md);
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+    .filter-close:hover {
+        color: var(--text);
+        background: var(--bg-surface);
+        border-color: var(--border-2);
+    }
+
+    /* ===== Mobile / tablet: drawer ===== */
+    @media (max-width: 1024px) {
+        .filter-sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 85%;
+            max-width: 320px;
+            z-index: 1000;
+            border-radius: 0;
+            border-right: 1px solid var(--border);
+            border-left: none;
+            padding: 16px;
+            background: var(--bg-raised);
+            overflow-y: auto; /* drawer needs scroll; cat-panel resets to static via override below */
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+        }
+        .filter-sidebar.is-open {
+            transform: translateX(0);
+        }
+
+        .filter-close {
+            display: inline-flex;
+        }
+
+        /* On mobile the cat-panel is static — no JS fixed-positioning */
+        .cat-panel {
+            position: static !important;
+            width: 100% !important;
+            top: auto !important;
+            left: auto !important;
+            box-shadow: none !important;
+            background: rgba(var(--tint-rgb), 0.02) !important;
+        }
+    }
+</style>

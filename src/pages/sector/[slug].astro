@@ -1,0 +1,213 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import HeaderBase from "../../components/Header/HeaderBase.astro";
+import Footer from "../../components/Footer.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import { getSectorBySlug, slugify, getAllSectors } from "../../lib/sectors";
+
+const { slug } = Astro.params;
+const sector = getSectorBySlug(slug!);
+
+if (!sector) {
+    return Astro.redirect("/");
+}
+
+const user = Astro.locals.user;
+const sectorSlug = slugify(sector.Sector);
+---
+
+<BaseLayout title={`${sector.Sector} — HyperMatch`}>
+    <HeaderBase isInHome={true} />
+    <Breadcrumbs
+        crumbs={[
+            { label: "Inicio", href: "/" },
+            { label: sector.Sector },
+        ]}
+    />
+
+    <main class="sector-page container">
+        <div class="sector-header">
+            <h1 class="sector-title">{sector.Sector}</h1>
+            <p class="sector-meta">
+                {sector.Grupos.length} grupos · {
+                    sector.Grupos.reduce((n, g) => n + g.Actividades.length, 0)
+                } actividades
+            </p>
+            <a
+                href={`/empresas?sector=${encodeURIComponent(sector.Sector)}&from=/sector/${sectorSlug}`}
+                class="btn btn-primary"
+            >
+                Ver empresas de este sector
+            </a>
+        </div>
+
+        <div class="groups-list">
+            {
+                sector.Grupos.map((grupo) => (
+                    <section class="group-card ">
+                        <div class="group-header">
+                            <h2 class="group-name">{grupo.Grupo}</h2>
+                            <span class="group-count">
+                                {grupo.Actividades.length} actividades
+                            </span>
+                        </div>
+                        <ul class="activities-list">
+                            {grupo.Actividades.map((act) => (
+                                <li class="activity-item">
+                                    <a
+                                        href={`/empresas?actividad=${encodeURIComponent(act)}&from=/sector/${sectorSlug}`}
+                                        class="activity-link"
+                                    >
+                                        <span class="activity-code">
+                                            {act.split(" - ")[0]}
+                                        </span>
+                                        <span class="activity-name">
+                                            {act.split(" - ")[1]}
+                                        </span>
+                                        <svg
+                                            width="12"
+                                            height="12"
+                                            viewBox="0 0 12 12"
+                                            fill="none"
+                                            class="activity-arrow"
+                                        >
+                                            <path
+                                                d="M2 6h8M6 2l4 4-4 4"
+                                                stroke="currentColor"
+                                                stroke-width="1.3"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            />
+                                        </svg>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                        <a
+                            href={`/empresas?grupo=${encodeURIComponent(grupo.Grupo)}&from=/sector/${sectorSlug}`}
+                            class="group-cta btn btn-ghost"
+                        >
+                            Ver empresas del grupo
+                        </a>
+                    </section>
+                ))
+            }
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .sector-page {
+        padding-top: 28px;
+        padding-bottom: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    .sector-header {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 600px;
+    }
+
+    .sector-title {
+        font-size: clamp(1.75rem, 4vw, 2.5rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+    }
+
+    .sector-meta {
+        font-size: 14px;
+        color: var(--text-dim);
+    }
+
+    .groups-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .group-card {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .group-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .group-name {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .group-count {
+        font-size: 12px;
+        color: var(--text-dim);
+        white-space: nowrap;
+    }
+
+    .activities-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .activity-item {
+        border-radius: var(--radius-md);
+        overflow: hidden;
+    }
+
+    .activity-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: var(--radius-md);
+        transition: background 0.15s;
+        color: var(--text-muted);
+    }
+    .activity-link:hover {
+        background: rgba(var(--tint-rgb), 0.05);
+        color: var(--text);
+    }
+    .activity-link:hover .activity-arrow {
+        opacity: 1;
+    }
+
+    .activity-code {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-dim);
+        min-width: 24px;
+    }
+
+    .activity-name {
+        font-size: 13px;
+        flex: 1;
+    }
+
+    .activity-arrow {
+        color: var(--text-dim);
+        flex-shrink: 0;
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+
+    .group-cta {
+        align-self: flex-start;
+        font-size: 13px;
+    }
+</style>

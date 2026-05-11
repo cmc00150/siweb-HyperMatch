@@ -1,0 +1,236 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import HeaderBase from "../../../components/Header/HeaderBase.astro";
+import Footer from "../../../components/Footer.astro";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import EmpresaForm from "../../../components/EmpresaForm.astro";
+import {
+    createSessionClient,
+    DATABASE_ID,
+    EMPRESAS_COLL,
+    ENDPOINT,
+    PROJECT_ID,
+} from "../../../lib/appwrite.server";
+import { Query, ID } from "node-appwrite";
+import { Avatars, Client } from "appwrite";
+
+const user = Astro.locals.user!;
+const session = Astro.locals.session!;
+const client = new Client()
+    .setEndpoint(ENDPOINT)
+    .setProject(PROJECT_ID)
+    .setSession(session);
+
+// Si ya tiene empresa, redirigir a modificar
+try {
+    const { databases } = createSessionClient(session);
+    const result = await databases.listDocuments(DATABASE_ID, EMPRESAS_COLL, [
+        Query.equal("id_usuario", [user.$id]),
+        Query.limit(1),
+    ]);
+    if (result.documents.length > 0) {
+        return Astro.redirect("/perfil/empresa/modificar");
+    }
+} catch {}
+
+let formError: string | null = null;
+let draftCompany: Record<string, any> | undefined = undefined;
+
+if (Astro.request.method === "POST") {
+    try {
+        const data = await Astro.request.formData();
+
+        const direccion = (data.get("direccion") as string)?.trim();
+        const poblacion = (data.get("poblacion") as string)?.trim();
+        const sector = (data.get("sector") as string)?.trim();
+        const grupo = (data.get("grupo") as string)?.trim();
+        const actividad = (data.get("actividad") as string)?.trim();
+        const descripcion = (data.get("descripcion") as string)?.trim();
+        const phone = (data.get("phone") as string)?.trim();
+        const email = (data.get("email") as string)?.trim();
+        const banner = (data.get("banner") as string)?.trim();
+        const logo = (data.get("logo") as string)?.trim();
+        const pedidoMinRaw = data.get("pedidoMin") as string;
+        const empleadosRaw = data.get("empleados") as string;
+        const antiguedadRaw = data.get("antiguedad") as string;
+        const zonaEntrega = (data.get("zonaEntrega") as string)?.trim();
+        const disponibilidad = (data.get("disponibilidad") as string)?.trim();
+        const tagsRaw = (data.get("tags") as string)?.trim();
+
+        draftCompany = {
+            direccion,
+            poblacion,
+            sector,
+            grupo,
+            actividad,
+            descripcion,
+            phone,
+            email,
+            banner,
+            logo,
+            pedidoMin: pedidoMinRaw,
+            empleados: empleadosRaw,
+            antiguedad: antiguedadRaw,
+            zonaEntrega,
+            disponibilidad,
+            tags: tagsRaw,
+        };
+
+        if (!direccion || !poblacion || !banner) {
+            formError =
+                "Los campos Nombre, Dirección, Localización y Banner son obligatorios.";
+        } else {
+            const tags = tagsRaw
+                ? tagsRaw
+                      .split(",")
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                : [];
+
+            const payload: Record<string, any> = {
+                name: user.name,
+                direccion,
+                poblacion,
+                banner,
+                logo: logo || new Avatars(client).getInitials(user.name).href,
+                id_usuario: user.$id,
+                verificado: false,
+            };
+
+            if (sector) payload.sector = sector;
+            if (grupo) payload.grupo = grupo;
+            if (actividad) payload.actividad = actividad;
+            if (descripcion) payload.descripcion = descripcion;
+            if (phone) payload.phone = phone;
+            if (email) payload.email = email;
+            if (logo) payload.logo = logo;
+            if (zonaEntrega) payload.zonaEntrega = zonaEntrega;
+            if (disponibilidad) payload.disponibilidad = disponibilidad;
+            if (tags.length > 0) payload.tags = tags;
+
+            if (pedidoMinRaw) {
+                const n = parseFloat(pedidoMinRaw);
+                if (!isNaN(n)) payload.pedidoMin = n;
+            }
+            if (empleadosRaw) {
+                const n = parseInt(empleadosRaw, 10);
+                if (!isNaN(n)) payload.empleados = n;
+            }
+            if (antiguedadRaw) {
+                const n = parseInt(antiguedadRaw, 10);
+                if (!isNaN(n)) payload.antiguedad = n;
+            }
+
+            const { databases, account } = createSessionClient(session);
+            const company = await databases.createDocument(
+                DATABASE_ID,
+                EMPRESAS_COLL,
+                ID.unique(),
+                payload,
+            );
+            account.updatePrefs({ ...user.prefs, companyId: company.$id });
+            Astro.locals.companyId = company.$id;
+            return Astro.redirect("/perfil/empresa?created=1");
+        }
+    } catch (e: any) {
+        console.error("[perfil/empresa/nueva] Error:", e.message || e);
+        formError = `Error al publicar: ${e.message || "Fallo desconocido"}`;
+    }
+}
+---
+
+<BaseLayout title="Registrar empresa — HyperMatch">
+    <HeaderBase />
+    <Breadcrumbs
+        crumbs={[
+            { label: "Inicio", href: "/" },
+            { label: "Perfil", href: "/perfil" },
+            { label: "Empresa", href: "/perfil/empresa" },
+            { label: "Nueva empresa" },
+        ]}
+    />
+
+    <main class="profile-page container">
+        <div class="form-page">
+            <div class="section-head">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <rect
+                        x="2"
+                        y="5"
+                        width="14"
+                        height="11"
+                        rx="1.5"
+                        stroke="currentColor"
+                        stroke-width="1.4"></rect>
+                    <path
+                        d="M6 5V4a3 3 0 0 1 6 0v1"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linecap="round"></path>
+                </svg>
+                <h1>Registrar empresa</h1>
+            </div>
+
+            {formError && <div class="error-banner">{formError}</div>}
+
+            <EmpresaForm
+                company={draftCompany}
+                action="/perfil/empresa/nueva"
+                cancelHref="/perfil/empresa"
+                submitLabel="Publicar empresa"
+                lockedName={user.name}
+                lockedNif={user.prefs?.nif}
+            />
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .profile-page {
+        padding-top: 20px;
+        padding-bottom: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        display: flex;
+        width: 100%;
+        align-items: center;
+    }
+
+    .form-page {
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        max-width: 800px;
+        background: var(--bg-raised);
+        border-radius: 20px;
+    }
+
+    .section-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+    }
+    .section-head svg {
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+    .section-head h1 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .error-banner {
+        padding: 12px 16px;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: var(--radius-lg);
+        font-size: 14px;
+        color: #f87171;
+    }
+</style>

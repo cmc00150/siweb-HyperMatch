@@ -1,0 +1,351 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeaderBase from "../components/Header/HeaderBase.astro";
+import Footer from "../components/Footer.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import CompanyCard from "../components/CompanyCard.astro";
+import FilterSidebar from "../components/FilterSidebar.astro";
+import {
+    createPublicClient,
+    DATABASE_ID,
+    EMPRESAS_COLL,
+    withTimeout,
+} from "../lib/appwrite.server";
+import { Query } from "node-appwrite";
+import { getSectorBySlug } from "../lib/sectors";
+import { getCategoriaBySlug } from "../lib/categorias";
+import EmpresasListIsland from "../components/Islands/EmpresasListIsland.astro";
+
+const params = Astro.url.searchParams;
+const query = params.get("q") ?? "";
+const sector = params.get("sector") ?? "";
+const grupo = params.get("grupo") ?? "";
+const actividad = params.get("actividad") ?? "";
+const verified = params.get("verified") ?? "";
+const pedidoMin = params.get("pedidoMin") ?? "";
+const empMin = params.get("empMin") ?? "";
+const empMax = params.get("empMax") ?? "";
+const zonaEntrega = params.get("zonaEntrega") ?? "";
+const localizacion = params.get("localizacion") ?? "";
+const tags = params.getAll("tags");
+const from = params.get("from") ?? "";
+
+const user = Astro.locals.user;
+
+const currentFilters = {
+    sector,
+    grupo,
+    actividad,
+    verified,
+    pedidoMin,
+    empMin,
+    empMax,
+    zonaEntrega,
+    localizacion,
+    tags,
+};
+
+const activeFilterCount =
+    (verified === "true" ? 1 : 0) +
+    (pedidoMin ? 1 : 0) +
+    (empMin ? 1 : 0) +
+    (empMax ? 1 : 0) +
+    (zonaEntrega ? 1 : 0) +
+    (localizacion ? 1 : 0) +
+    (sector || grupo || actividad ? 1 : 0) +
+    tags.length;
+
+// Determine breadcrumb trail from 'from' parameter.
+// Without context:  Inicio > Resultados
+// With context:     Inicio > {Sector/Categoría} > Resultados
+let crumbs: { label: string; href?: string }[] = [];
+
+if (from) {
+    let contextLabel = "";
+    let contextHref = "";
+
+    if (from.startsWith("/sector/")) {
+        const slug = from.replace("/sector/", "");
+        const sectorData = getSectorBySlug(slug);
+        if (sectorData) {
+            contextLabel = sectorData.Sector;
+            contextHref = from;
+        }
+    } else if (from.startsWith("/categoria/")) {
+        const slug = from.replace("/categoria/", "");
+        const catData = getCategoriaBySlug(slug);
+        if (catData) {
+            contextLabel = catData.titulo;
+            contextHref = from;
+        }
+    }
+
+    if (contextLabel) {
+        crumbs = [
+            { label: "Inicio", href: "/" },
+            { label: contextLabel, href: contextHref },
+            { label: "Resultados" },
+        ];
+    } else {
+        crumbs = [
+            { label: "Inicio", href: "/" },
+            { label: "Resultados" },
+        ];
+    }
+} else {
+    crumbs = [
+        { label: "Inicio", href: "/" },
+        { label: "Resultados" },
+    ];
+}
+---
+
+<BaseLayout title={`Resultados${query ? ` para "${query}"` : ""} — HyperMatch`}>
+    <HeaderBase searchQuery={query} />
+    <Breadcrumbs crumbs={crumbs} />
+
+    <main class="results-page container">
+        <FilterSidebar
+            currentFilters={currentFilters}
+            searchQuery={query}
+            fromParam={from}
+            action="/empresas"
+        />
+
+        <div class="results-content">
+            <div class="results-tabs">
+                <a href={`/empresas?${params.toString()}`} class="tab active"
+                    >Empresas</a
+                >
+                <a href={`/publicaciones?${params.toString()}`} class="tab"
+                    >Publicaciones</a
+                >
+            </div>
+
+            <hr class="tab-divider" />
+
+            <EmpresasListIsland
+                server:defer
+                searchParamsString={params.toString()}
+            >
+                <div slot="fallback" class="island-skeleton">
+                    <div class="results-controls" style="opacity: 0.5;">
+                        <span class="results-count">- resultados</span>
+                        <div class="controls-right">
+                            <span class="btn btn-ghost btn-sm"
+                                >Ordenando...</span
+                            >
+                        </div>
+                    </div>
+                    <div class="results-grid">
+                        <div
+                            class=""
+                            style="height: 180px; opacity: 0.6; display: flex; align-items: center; justify-content: center;"
+                        >
+                            <svg
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                class="spin-icon"
+                            >
+                                <path
+                                    d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"></path>
+                            </svg>
+                        </div>
+                        <div class="" style="height: 180px; opacity: 0.4;">
+                        </div>
+                        <div class="" style="height: 180px; opacity: 0.2;">
+                        </div>
+                    </div>
+                </div>
+            </EmpresasListIsland>
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .results-page {
+        display: flex;
+        gap: 28px;
+        padding-top: 20px;
+        padding-bottom: 60px;
+        align-items: flex-start;
+    }
+
+    .results-content {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .results-tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+        width: fit-content;
+    }
+
+    .tab {
+        padding: 8px 22px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .tab:hover {
+        color: var(--text);
+    }
+    .tab.active {
+        background: var(--bg-elevated);
+        color: var(--text);
+    }
+
+    .tab-divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 16px 0;
+    }
+
+    .results-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .results-count {
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
+    .controls-right {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .control-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .control-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        white-space: nowrap;
+    }
+
+    .control-select {
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text-muted);
+        font-size: 12px;
+        padding: 4px 8px;
+        cursor: pointer;
+        outline: none;
+    }
+    .control-select:hover {
+        border-color: var(--border-2);
+    }
+
+    .error-msg {
+        color: #ff8080;
+    }
+
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+
+    .empty-state {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-dim);
+        font-size: 14px;
+    }
+
+    .load-more {
+        display: flex;
+        justify-content: center;
+        padding: 32px 0 0;
+    }
+
+    .filters-trigger {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        box-sizing: border-box;
+    }
+    .filters-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 6px;
+        border-radius: var(--radius-full);
+        background: var(--text);
+        color: var(--text-contrast);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    @media (max-width: 1024px) {
+        .results-page {
+            flex-direction: column;
+            gap: 16px;
+        }
+        .filters-trigger {
+            display: inline-flex;
+            width: 128px;
+            height: 40px;
+            padding: 0 12px;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .results-grid {
+            grid-template-columns: 1fr;
+        }
+        .results-controls {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        .controls-right {
+            justify-content: space-between;
+            width: 100%;
+        }
+        .tab {
+            padding: 8px 18px;
+            font-size: 13px;
+        }
+    }
+</style>
+
+<script is:inline>
+    function updateParam(key, value) {
+        const url = new URL(window.location.href);
+        url.searchParams.set(key, value);
+        window.location.href = url.toString();
+    }
+</script>

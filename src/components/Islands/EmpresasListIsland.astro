@@ -1,0 +1,334 @@
+---
+import {
+    createPublicClient,
+    DATABASE_ID,
+    EMPRESAS_COLL,
+    withTimeout,
+} from "../../lib/appwrite.server";
+import { Query } from "node-appwrite";
+import CompanyCard from "../CompanyCard.astro";
+
+interface Props {
+    /**
+     * Query string serializado de la página padre. Necesario porque los
+     * server:defer islands se renderizan en una request separada al endpoint
+     * interno `/_server-islands/...` que no preserva los searchParams de la
+     * URL del visitante. Si no se pasa este prop, el island recibiría una
+     * URL vacía y los filtros se perderían silenciosamente.
+     */
+    searchParamsString?: string;
+}
+const { searchParamsString } = Astro.props;
+
+// Preferimos el prop (URL real del usuario). Si por algún motivo viene vacío,
+// caemos al search del request actual (modo defensivo, no esperado en prod).
+const params = new URLSearchParams(
+    searchParamsString ?? Astro.url.search.replace(/^\?/, ""),
+);
+const query = params.get("q") ?? "";
+const sector = params.get("sector") ?? "";
+const grupo = params.get("grupo") ?? "";
+const actividad = params.get("actividad") ?? "";
+const verified = params.get("verified") ?? "";
+const pedidoMin = params.get("pedidoMin") ?? "";
+const empMin = params.get("empMin") ?? "";
+const empMax = params.get("empMax") ?? "";
+const antiguedad = params.get("antiguedad") ?? "";
+const zonaEntrega = params.get("zonaEntrega") ?? "";
+const localizacion = params.get("localizacion") ?? "";
+const tags = params.getAll("tags");
+const from = params.get("from") ?? "";
+const order = params.get("order") ?? "desc";
+const limitParam = parseInt(params.get("limit") ?? "10");
+const limit = [10, 50, 200].includes(limitParam) ? limitParam : 10;
+
+// Construir queries de AppWrite — ONLY structural filters here.
+// The search query (q=) is NEVER sent to the DB; it is applied client-side
+// as the LAST step, AFTER all DB filters, so it never overrides filter logic.
+const queries: string[] = [
+    // Request more documents when a search query is present so client-side
+    // filtering still leaves enough results to fill the page.
+    Query.limit(query ? Math.min(limit * 5, 500) : limit),
+    order === "asc"
+        ? Query.orderAsc("$createdAt")
+        : Query.orderDesc("$createdAt"),
+];
+if (sector) queries.push(Query.equal("sector", [sector]));
+if (grupo) queries.push(Query.equal("grupo", [grupo]));
+if (actividad) queries.push(Query.equal("actividad", [actividad]));
+if (verified === "true") queries.push(Query.equal("verificado", [true]));
+if (pedidoMin)
+    queries.push(Query.lessThanEqual("pedidoMin", parseInt(pedidoMin)));
+if (empMin) queries.push(Query.greaterThanEqual("empleados", parseInt(empMin)));
+if (empMax) queries.push(Query.lessThanEqual("empleados", parseInt(empMax)));
+if (zonaEntrega) queries.push(Query.equal("zonaEntrega", [zonaEntrega]));
+if (localizacion) queries.push(Query.equal("poblacion", [localizacion]));
+if (tags.length > 0) queries.push(Query.contains("tags", tags));
+// NOTE: query (q param) is NOT sent to AppWrite — applied client-side last.
+
+let companies: any[] = [];
+let fetchError = false;
+
+try {
+    const { databases } = createPublicClient();
+    const result = await withTimeout(
+        databases.listDocuments(DATABASE_ID, EMPRESAS_COLL, queries),
+        4000,
+        "empresas.list",
+    );
+    companies = result.documents;
+} catch (e: any) {
+    console.error("[AppWrite empresas island]", e?.message ?? e);
+    fetchError = true;
+}
+
+// Apply search query CLIENT-SIDE as the LAST filter on top of DB results.
+// This ensures the query never overrides or interferes with DB-level filters.
+if (query && companies.length > 0) {
+    const q = query.toLowerCase();
+    companies = companies.filter((c: any) => {
+        const name = (c.name ?? "").toLowerCase();
+        const desc = (c.descripcion ?? "").toLowerCase();
+        const pob = (c.poblacion ?? "").toLowerCase();
+        return name.includes(q) || desc.includes(q) || pob.includes(q);
+    });
+    // Trim to the requested page size after client-side filtering.
+    companies = companies.slice(0, limit);
+}
+
+const showVerMas = companies.length >= limit;
+const nextLimitParams = new URLSearchParams(params.toString());
+nextLimitParams.set("limit", String(limit + limit));
+const verMasHref = `/empresas?${nextLimitParams.toString()}`;
+
+// Compute the fromHref for detail links — preserves sector/category context
+const fromHref = from ? `/empresas?${params.toString()}` : '';
+
+const user = Astro.locals.user;
+---
+
+<div class="results-controls">
+    <span class="results-count">
+        {
+            fetchError
+                ? "—"
+                : `${companies.length} resultado${companies.length !== 1 ? "s" : ""}${query ? ` para "${query}"` : ""}${sector ? ` · ${sector}` : ""}`
+        }
+    </span>
+    <div class="controls-right">
+        <div class="control-group">
+            <span class="control-label">Ordenar</span>
+            <select
+                class="control-select"
+                onchange="updateParam('order', this.value)"
+            >
+                <option value="desc" selected={order === "desc"}
+                    >Más recientes</option
+                >
+                <option value="asc" selected={order === "asc"}
+                    >Más antiguos</option
+                >
+            </select>
+        </div>
+        <div class="control-group">
+            <span class="control-label">Mostrar</span>
+            <select
+                class="control-select"
+                onchange="updateParam('limit', this.value)"
+            >
+                <option value="10" selected={limit === 10}>10</option>
+                <option value="50" selected={limit === 50}>50</option>
+                <option value="200" selected={limit === 200}>200</option>
+            </select>
+        </div>
+        <button
+            type="button"
+            class="btn btn-ghost btn-sm filters-trigger"
+            data-open-filters
+        >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path
+                    d="M1 3h12M3 7h8M5 11h4"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"></path>
+            </svg>
+            Filtros
+        </button>
+    </div>
+</div>
+
+{
+    fetchError && (
+        <div class="error-banner" style="margin-bottom: 20px;">
+            Hubo un problema al cargar los resultados. Inténtalo de nuevo.
+        </div>
+    )
+}
+
+{
+    companies.length === 0 && !fetchError ? (
+        <div class="empty-state ">
+            <svg
+                width="48"
+                height="48"
+                viewBox="0 0 48 48"
+                fill="none"
+                style="color: var(--text-muted); margin-bottom: 16px;"
+            >
+                <circle
+                    cx="20"
+                    cy="20"
+                    r="14"
+                    stroke="currentColor"
+                    stroke-width="2"
+                />
+                <path
+                    d="M30 30l12 12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+            </svg>
+            <p style="font-size: 16px; font-weight: 500; color: var(--text);">
+                No se encontraron empresas
+            </p>
+            <p style="font-size: 14px; color: var(--text-dim); margin-top: 4px; text-align: center; max-width: 300px;">
+                Intenta usar otros términos o quitar algunos filtros para ver
+                más resultados.
+            </p>
+            <a href="/empresas" class="btn btn-ghost" style="margin-top: 20px;">
+                Limpiar filtros
+            </a>
+        </div>
+    ) : (
+        <div class="results-grid">
+            {companies.map((c) => (
+                <CompanyCard
+                    id={c.$id}
+                    name={c.name}
+                    address={c.direccion ?? ""}
+                    description={c.descripcion ?? ""}
+                    verified={c.verificado ?? false}
+                    initials={(c.name as string).slice(0, 2).toUpperCase()}
+                    isLoggedIn={!!user}
+                    fromHref={fromHref}
+                />
+            ))}
+        </div>
+    )
+}
+
+{
+    showVerMas && (
+        <div class="load-more">
+            <a href={verMasHref} class="btn btn-ghost">
+                Ver más
+            </a>
+        </div>
+    )
+}
+
+<style>
+    .results-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .results-count {
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+
+    .controls-right {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .control-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .control-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        white-space: nowrap;
+    }
+
+    .control-select {
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text-muted);
+        font-size: 12px;
+        padding: 4px 8px;
+        cursor: pointer;
+        outline: none;
+    }
+    .control-select:hover {
+        border-color: var(--border-2);
+    }
+
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+
+    .empty-state {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-dim);
+        font-size: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .load-more {
+        display: flex;
+        justify-content: center;
+        padding: 32px 0 0;
+    }
+
+    .filters-trigger {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        box-sizing: border-box;
+    }
+
+    @media (max-width: 1024px) {
+        .filters-trigger {
+            display: inline-flex;
+            width: 128px;
+            height: 40px;
+            padding: 0 12px;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .results-grid {
+            grid-template-columns: 1fr;
+        }
+        .results-controls {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        .controls-right {
+            justify-content: space-between;
+            width: 100%;
+        }
+    }
+</style>

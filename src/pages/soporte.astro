@@ -1,0 +1,242 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeaderBase from "../components/Header/HeaderBase.astro";
+import Footer from "../components/Footer.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+
+const faqs = [
+    {
+        q: "¿Cómo puedo dar de alta mi empresa?",
+        a: 'Accede a "Mi empresa" desde tu perfil y completa el formulario de alta. Tras la verificación por nuestro equipo (24-48h), tu ficha aparecerá en el directorio.',
+    },
+    {
+        q: '¿Qué significa "Proveedor verificado"?',
+        a: "El sello VERIFIED SUPPLIER indica que hemos confirmado la identidad fiscal de la empresa, su actividad real y al menos una reseña de un cliente existente.",
+    },
+    {
+        q: "¿Las propuestas son vinculantes?",
+        a: "No. Una propuesta es una intención de compra conjunta. El compromiso formal se establece fuera de la plataforma una vez que el grupo alcanza el objetivo.",
+    },
+    {
+        q: "¿Cómo funciona el chat interno?",
+        a: "El chat es un canal temporal y anónimo. Solo cuando ambas partes deciden avanzar se revelan los datos de contacto completos.",
+    },
+    {
+        q: "¿Qué plan necesito para publicar ofertas de stock?",
+        a: "Las publicaciones de stock requieren el plan Starter o superior. Los planes Gratuito permiten unirse a propuestas de terceros.",
+    },
+];
+---
+
+<BaseLayout title="Soporte — HyperMatch">
+    <HeaderBase />
+    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Soporte" }]} />
+
+    <main class="static-page container">
+        <header class="page-header">
+            <h1>Soporte</h1>
+            <p>Encuentra respuestas rápidas o escríbenos directamente.</p>
+        </header>
+
+        <section class="content-section" id="faq">
+            <h2>Preguntas frecuentes</h2>
+            <div class="faq-list">
+                {
+                    faqs.map((faq) => (
+                        <details class="faq-item ">
+                            <summary class="faq-q">
+                                {faq.q}
+                                <svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 14 14"
+                                    fill="none"
+                                    class="faq-chevron"
+                                >
+                                    <path
+                                        d="M3 5l4 4 4-4"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                </svg>
+                            </summary>
+                            <p class="faq-a">{faq.a}</p>
+                        </details>
+                    ))
+                }
+            </div>
+        </section>
+
+        <section class="content-section" id="contacto">
+            <h2>Contacto directo</h2>
+            <div class="contact-form">
+                <form class="form-inner">
+                    <div class="form-row">
+                        <div class="field">
+                            <label class="field-label" for="contact-name"
+                                >NOMBRE</label
+                            >
+                            <input
+                                type="text"
+                                id="contact-name"
+                                class="input"
+                                placeholder="Tu nombre"
+                            />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="contact-email"
+                                >EMAIL</label
+                            >
+                            <input
+                                type="email"
+                                id="contact-email"
+                                class="input"
+                                placeholder="tu@email.com"
+                            />
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="contact-msg"
+                            >MENSAJE</label
+                        >
+                        <textarea
+                            id="contact-msg"
+                            class="input textarea"
+                            rows="5"
+                            placeholder="Describe tu consulta..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary"
+                        >Enviar mensaje</button
+                    >
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .static-page {
+        padding-top: 40px;
+        padding-bottom: 80px;
+        max-width: 820px;
+        display: flex;
+        flex-direction: column;
+        gap: 48px;
+    }
+
+    .page-header h1 {
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        margin-bottom: 12px;
+    }
+
+    .page-header p {
+        font-size: 16px;
+        color: var(--text-muted);
+    }
+
+    .content-section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .content-section h2 {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .faq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .faq-item {
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .faq-q {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 18px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text);
+        cursor: pointer;
+        list-style: none;
+        transition: background 0.15s;
+    }
+    .faq-q::-webkit-details-marker {
+        display: none;
+    }
+    .faq-q:hover {
+        background: rgba(var(--tint-rgb), 0.03);
+    }
+
+    details[open] .faq-chevron {
+        transform: rotate(180deg);
+    }
+    .faq-chevron {
+        transition: transform 0.2s;
+        flex-shrink: 0;
+        color: var(--text-dim);
+    }
+
+    .faq-a {
+        padding: 0 18px 16px;
+        font-size: 14px;
+        color: var(--text-muted);
+        line-height: 1.7;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+    }
+
+    .contact-form {
+        padding: 24px;
+    }
+
+    .form-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .field-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--text-dim);
+        text-transform: uppercase;
+    }
+
+    .textarea {
+        resize: vertical;
+        min-height: 100px;
+        border-radius: var(--radius-md);
+        padding: 12px 14px;
+    }
+</style>

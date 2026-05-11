@@ -1,0 +1,157 @@
+---
+import "../styles/global.css";
+
+interface Props {
+    title?: string;
+    description?: string;
+}
+
+const {
+    title = "HyperMatch — Conecta startups con proveedores",
+    description = "Directorio B2B que conecta startups con proveedores industriales verificados en España.",
+} = Astro.props;
+
+// Tema persistido en las prefs del usuario (si está autenticado).
+// El script inline lo prioriza por encima de localStorage / preferencia del sistema.
+const userTema = Astro.locals.user?.prefs?.tema;
+const themeServer =
+    userTema === "light" || userTema === "dark" ? userTema : undefined;
+const userLogged = Astro.locals.user ? "1" : undefined;
+---
+
+<!doctype html>
+<html
+    lang="es"
+    data-theme={themeServer}
+    data-theme-server={themeServer}
+    data-user-logged={userLogged}
+>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content={description} />
+        <link
+            rel="icon"
+            type="image/svg+xml"
+            href="/favicon.svg"
+            sizes="128x128"
+        />
+        <meta name="color-scheme" content="dark light" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        {
+            /*
+      Anti-FOUC: resuelve el tema de forma síncrona antes de pintar el body.
+      Prioridad: localStorage → prefs del usuario (server) → preferencia del sistema.
+
+      Por qué localStorage primero: si el server aún no ha procesado el último
+      cambio del usuario (POST async en vuelo), priorizar server provoca un
+      flicker que descarta su elección. localStorage refleja la última acción
+      real del usuario en este navegador y siempre gana.
+    */
+        }
+        <script is:inline>
+            (function () {
+                try {
+                    var html = document.documentElement;
+                    var server = html.getAttribute("data-theme-server");
+                    var isLogged =
+                        html.getAttribute("data-user-logged") === "1";
+                    var stored = null;
+                    try {
+                        stored = localStorage.getItem("hm-tema");
+                    } catch (e) {}
+                    var system =
+                        window.matchMedia &&
+                        window.matchMedia("(prefers-color-scheme: light)")
+                            .matches
+                            ? "light"
+                            : "dark";
+
+                    // localStorage siempre manda (refleja la última acción del usuario localmente).
+                    // Si no hay en local, usamos server si está logueado, y si no, sistema.
+                    var theme = stored
+                        ? stored
+                        : isLogged && server
+                          ? server
+                          : system;
+                    html.setAttribute("data-theme", theme);
+                } catch (e) {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                }
+            })();
+        </script>
+        <title>{title}</title>
+    </head>
+    <body>
+        <slot />
+
+        {
+            /*
+      Script único que cubre dos cosas:
+        1. Delegación global de clicks en [data-theme-toggle] (header/drawer para guests).
+           Los usuarios logueados cambian tema desde el toggle de perfil (onClick directo).
+        2. Reconciliación primer-login: si el usuario acaba de loguearse y AppWrite aún no
+           tiene prefs.tema, sincronizamos el tema actual al servidor una sola vez.
+    */
+        }
+        <script is:inline>
+            (function () {
+                var html = document.documentElement;
+
+                function applyTheme(next) {
+                    html.setAttribute("data-theme", next);
+                    try {
+                        localStorage.setItem("hm-tema", next);
+                    } catch (e) {}
+                    if (html.dataset.userLogged === "1") {
+                        fetch("/api/perfil/update-prefs", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ tema: next }),
+                        }).catch(function () {});
+                    }
+                }
+
+                // Delegación: cualquier click sobre un [data-theme-toggle] (o sus descendientes)
+                // alterna el tema. Idempotente — sólo añadimos el listener una vez.
+                if (!window.__hmThemeBound) {
+                    window.__hmThemeBound = true;
+                    document.addEventListener("click", function (e) {
+                        var trigger =
+                            e.target && e.target.closest
+                                ? e.target.closest("[data-theme-toggle]")
+                                : null;
+                        if (!trigger) return;
+                        var current =
+                            html.getAttribute("data-theme") === "light"
+                                ? "light"
+                                : "dark";
+                        applyTheme(current === "dark" ? "light" : "dark");
+                    });
+                }
+
+                // Reconciliación: si el usuario está logueado pero el servidor no tiene tema
+                // y localStorage sí lo tiene, lo enviamos al servidor para sincronizar.
+                try {
+                    if (html.dataset.userLogged !== "1") return;
+                    var serverTheme = html.getAttribute("data-theme-server");
+                    if (serverTheme) return; // server ya tiene preferencia, nada que sincronizar
+                    var current = html.getAttribute("data-theme");
+                    if (current !== "light" && current !== "dark") return;
+                    fetch("/api/perfil/update-prefs", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ tema: current }),
+                    }).catch(function () {});
+                } catch (e) {
+                    /* ignore */
+                }
+            })();
+        </script>
+    </body>
+</html>

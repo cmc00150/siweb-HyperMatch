@@ -1,0 +1,141 @@
+---
+import { CATEGORIAS, slugify } from "../../lib/categorias";
+---
+
+<div class="nav-item">
+    <button class="nav-link" type="button">
+        Categorías
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path
+                d="M2 4l4 4 4-4"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path>
+        </svg>
+    </button>
+    <div class="mega-menu categorias-menu">
+        <p class="menu-label">Categorías de producto</p>
+        <div class="categorias-grid">
+            {
+                CATEGORIAS.map((cat) => (
+                    <a
+                        href={`/categoria/${slugify(cat.titulo)}`}
+                        class="categoria-item"
+                        data-nav-level="1"
+                        data-nav-label={cat.titulo}
+                        data-nav-href={`/categoria/${slugify(cat.titulo)}`}
+                    >
+                        <span class="categoria-icon">
+                            {cat.titulo[0].toUpperCase()}
+                        </span>
+                        <span>{cat.titulo}</span>
+                    </a>
+                ))
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .nav-item {
+        position: relative;
+    }
+
+    .nav-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 12px;
+        border-radius: var(--radius-md);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+        background: none;
+        border: none;
+        cursor: pointer;
+    }
+    .nav-link:hover {
+        color: var(--text);
+        background: var(--bg-surface);
+    }
+
+    .mega-menu {
+        position: absolute;
+        top: calc(100% + 10px);
+        left: 50%;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding: 20px;
+        min-width: 360px;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%) translateY(-6px);
+        transition:
+            opacity 0.2s,
+            transform 0.2s;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    }
+    /* Invisible bridge fills the 10px gap so hover is not lost */
+    .mega-menu::before {
+        content: "";
+        position: absolute;
+        top: -10px;
+        left: 0;
+        right: 0;
+        height: 10px;
+    }
+
+    .nav-item:hover .mega-menu,
+    .nav-item:focus-within .mega-menu {
+        opacity: 1;
+        pointer-events: all;
+        transform: translateX(-50%) translateY(0);
+    }
+
+    .menu-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+        margin-bottom: 14px;
+    }
+
+    .categorias-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .categoria-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        font-size: 13px;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .categoria-item:hover {
+        background: var(--bg-raised);
+        color: var(--text);
+    }
+
+    .categoria-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--bg-elevated);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+</style>

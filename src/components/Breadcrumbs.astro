@@ -1,0 +1,89 @@
+---
+interface Props {
+  crumbs: { label: string; href?: string }[];
+}
+
+const { crumbs = [] } = Astro.props;
+---
+
+<nav class="breadcrumbs" aria-label="Ruta de navegación">
+  <div class="container">
+    <ol class="crumb-list" data-breadcrumb-trail>
+      {crumbs.map((crumb, i) => {
+        const isLast = i === crumbs.length - 1;
+        return (
+          <li class="crumb-item">
+            {i > 0 && (
+              <span class="crumb-sep">
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                  <path d="M3 1.5l4 3.5-4 3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            )}
+            {isLast ? (
+              <span class="crumb-current">{crumb.label}</span>
+            ) : (
+              <a href={crumb.href || "/"} class="crumb-link">{crumb.label}</a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</nav>
+
+<script is:inline>
+  (function () {
+    // Sync breadcrumb trail to localStorage for cross-page nav context.
+    // SSR crumbs are the source of truth — we NEVER re-render from localStorage.
+    var trail = document.querySelector("[data-breadcrumb-trail]");
+    if (!trail) return;
+    var items = trail.querySelectorAll(".crumb-item");
+    var stack = [];
+    items.forEach(function (item, i) {
+      var link = item.querySelector(".crumb-link");
+      var label = link ? link.textContent.trim() : (item.querySelector(".crumb-current") || item).textContent.trim();
+      var href = link ? link.getAttribute("href") : "/";
+      stack.push({ label: label, href: href });
+    });
+    try {
+      localStorage.setItem("nav-stack", JSON.stringify(stack));
+    } catch (e) {}
+  })();
+</script>
+
+<style>
+  .breadcrumbs { padding: 10px 0; }
+
+  .crumb-list {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    list-style: none;
+    flex-wrap: wrap;
+  }
+
+  .crumb-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .crumb-sep {
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+  }
+
+  .crumb-link {
+    font-size: 13px;
+    color: var(--text-dim);
+    transition: color 0.15s;
+  }
+  .crumb-link:hover { color: var(--text-muted); }
+
+  .crumb-current {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+</style>

@@ -1,0 +1,520 @@
+---
+interface ProposalProps {
+    type: "proposal";
+    progress: number;
+    companiesNeeded: number;
+    cta?: string;
+}
+
+interface StockProps {
+    type: "stock";
+    available: number;
+    unit: string;
+    price: number;
+    currency?: string;
+    cta?: string;
+}
+
+type Props = {
+    id: string;
+    companyName: string;
+    companyInitials?: string;
+    timeAgo: string;
+    title: string;
+    description: string;
+    verified?: boolean;
+    hasBanner?: boolean;
+    showSave?: boolean;
+    initialSaved?: boolean;
+    isLoggedIn?: boolean;
+} & (ProposalProps | StockProps);
+
+const {
+    id,
+    companyName,
+    companyInitials = "E",
+    timeAgo,
+    title,
+    description,
+    verified = false,
+    hasBanner = false,
+    showSave = false,
+    initialSaved = false,
+    isLoggedIn = false,
+    ...rest
+} = Astro.props;
+
+const isProposal = rest.type === "proposal";
+const ctaLabel = isProposal
+    ? ((rest as ProposalProps).cta ?? "Revisar condiciones y unirme")
+    : ((rest as StockProps).cta ?? "Reclamar stock");
+---
+
+<article class="pub-card card" style="position: relative;">
+    <div class="pub-header">
+        <div class="pub-author">
+            <div class="author-avatar">
+                <span>{companyInitials}</span>
+            </div>
+            <div class="author-info">
+                <span class="author-name">{companyName}</span>
+                {
+                    verified && (
+                        <span class="verified-text">VERIFIED SUPPLIER</span>
+                    )
+                }
+                <span class="pub-time">{timeAgo}</span>
+            </div>
+        </div>
+        <span class={`badge ${isProposal ? "badge-proposal" : "badge-stock"}`}>
+            {
+                isProposal ? (
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <path
+                            d="M1 9c0-2 1.5-3 5-3s5 1 5 3M8 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"
+                            stroke="currentColor"
+                            stroke-width="1.2"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+                ) : (
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <rect
+                            x="1"
+                            y="4"
+                            width="10"
+                            height="7"
+                            rx="1"
+                            stroke="currentColor"
+                            stroke-width="1.2"
+                        />
+                        <path
+                            d="M4 4V3a2 2 0 0 1 4 0v1"
+                            stroke="currentColor"
+                            stroke-width="1.2"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+                )
+            }
+            {isProposal ? "Propuesta" : "Stock"}
+        </span>
+    </div>
+
+    {
+        hasBanner && (
+            <div class="pub-banner">
+                <div class="banner-placeholder" />
+            </div>
+        )
+    }
+
+    <div class="pub-body">
+        <h3 class="pub-title">{title}</h3>
+        <p class="pub-desc">{description}</p>
+
+        {
+            isProposal ? (
+                <div class="proposal-metrics">
+                    <div class="progress-header">
+                        <span class="progress-label">MOQ Progress</span>
+                        <span class="progress-value">
+                            {(rest as ProposalProps).progress}%
+                        </span>
+                    </div>
+                    <div class="progress-bar">
+                        <div
+                            class="progress-fill"
+                            style={`width: ${(rest as ProposalProps).progress}%`}
+                        />
+                    </div>
+                    <p class="progress-note">
+                        {(rest as ProposalProps).companiesNeeded} empresa
+                        {(rest as ProposalProps).companiesNeeded !== 1
+                            ? "s"
+                            : ""}{" "}
+                        más para alcanzar el objetivo
+                    </p>
+                </div>
+            ) : (
+                <div class="stock-metrics">
+                    <div class="metric-box">
+                        <span class="metric-label">DISPONIBLE</span>
+                        <span class="metric-value">
+                            {(rest as StockProps).available}{" "}
+                            {(rest as StockProps).unit}
+                        </span>
+                    </div>
+                    <div class="metric-divider" />
+                    <div class="metric-box">
+                        <span class="metric-label">PRECIO/UNIDAD</span>
+                        <span class="metric-value">
+                            {(rest as StockProps).currency ?? "€"}
+                            {(rest as StockProps).price}
+                        </span>
+                    </div>
+                </div>
+            )
+        }
+    </div>
+
+    <div class="pub-footer">
+        <a
+            href={`/publicacion/${id}`}
+            class="btn btn-outline"
+            style="width: 100%; justify-content: center;"
+        >
+            {
+                isProposal ? (
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <circle
+                            cx="7"
+                            cy="7"
+                            r="5.5"
+                            stroke="currentColor"
+                            stroke-width="1.3"
+                        />
+                        <path
+                            d="M7 4.5v2.5l1.5 1.5"
+                            stroke="currentColor"
+                            stroke-width="1.3"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+                ) : (
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <rect
+                            x="1.5"
+                            y="4"
+                            width="11"
+                            height="8"
+                            rx="1"
+                            stroke="currentColor"
+                            stroke-width="1.3"
+                        />
+                        <path
+                            d="M4.5 4V3a2.5 2.5 0 0 1 5 0v1"
+                            stroke="currentColor"
+                            stroke-width="1.3"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+                )
+            }
+            {ctaLabel}
+        </a>
+        {
+            showSave && (
+                <button
+                    class={`save-pub-btn ${initialSaved ? "is-saved" : ""}`}
+                    data-pub-id={id}
+                    data-auth={isLoggedIn ? "true" : "false"}
+                    title={
+                        initialSaved
+                            ? "Quitar de guardados"
+                            : "Guardar publicación"
+                    }
+                    aria-label={
+                        initialSaved
+                            ? "Quitar de guardados"
+                            : "Guardar publicación"
+                    }
+                    aria-pressed={String(initialSaved)}
+                >
+                    <svg
+                        class="icon-empty"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                    >
+                        <path
+                            d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
+                            stroke="currentColor"
+                            stroke-width="1.4"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                    <svg
+                        class="icon-filled"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                    >
+                        <path
+                            d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
+                            stroke="currentColor"
+                            stroke-width="1.4"
+                            stroke-linejoin="round"
+                            fill="currentColor"
+                        />
+                    </svg>
+                </button>
+            )
+        }
+    </div>
+</article>
+
+<style>
+    .pub-card {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .pub-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 16px 0;
+    }
+
+    .pub-author {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .author-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+
+    .author-info {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    .author-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .verified-text {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .pub-time {
+        font-size: 11px;
+        color: var(--text-dim);
+    }
+
+    .pub-banner {
+        margin: 14px 16px 0;
+        height: 100px;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+    }
+
+    .banner-placeholder {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+            135deg,
+            rgba(var(--tint-rgb), 0.08),
+            rgba(var(--tint-rgb), 0.02)
+        );
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+    }
+
+    .pub-body {
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+    }
+
+    .pub-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.35;
+    }
+
+    .pub-desc {
+        font-size: 13px;
+        color: var(--text-muted);
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .proposal-metrics {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 4px;
+    }
+
+    .progress-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .progress-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .progress-value {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .progress-note {
+        font-size: 12px;
+        color: var(--text-dim);
+    }
+
+    .stock-metrics {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        margin-top: 4px;
+    }
+
+    .metric-box {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .metric-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .metric-value {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .metric-divider {
+        width: 1px;
+        height: 32px;
+        background: var(--border);
+    }
+
+    .pub-footer {
+        padding: 0 16px 16px;
+        display: flex;
+        gap: 16px;
+    }
+
+    .save-pub-btn {
+        top: 10px;
+        right: 10px;
+        z-index: 2;
+        height: 100%;
+        aspect-ratio: 1/1;
+        border-radius: var(--radius-full);
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition:
+            background 0.15s,
+            color 0.15s;
+    }
+    .save-pub-btn:hover {
+        background: rgba(0, 0, 0, 0.75);
+        color: var(--text);
+    }
+    .save-pub-btn.is-saved {
+        color: var(--text);
+    }
+
+    .save-pub-btn .icon-filled {
+        display: none;
+    }
+    .save-pub-btn.is-saved .icon-empty {
+        display: none;
+    }
+    .save-pub-btn.is-saved .icon-filled {
+        display: block;
+    }
+</style>
+
+<script>
+    document
+        .querySelectorAll(".save-pub-btn[data-pub-id]")
+        .forEach(function (btn) {
+            btn.addEventListener("click", async function () {
+                if (btn.getAttribute("data-auth") !== "true") {
+                    window.location.href =
+                        "/login?returnTo=" +
+                        encodeURIComponent(window.location.href);
+                    return;
+                }
+                const publicacionId = btn.getAttribute("data-pub-id");
+                btn.disabled = true;
+                try {
+                    const res = await fetch("/api/publicaciones/save", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ publicacionId }),
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const saved = data.saved === true;
+                        btn.classList.toggle("is-saved", saved);
+                        btn.setAttribute("aria-pressed", String(saved));
+                        btn.title = saved
+                            ? "Quitar de guardados"
+                            : "Guardar publicación";
+                        btn.setAttribute(
+                            "aria-label",
+                            saved
+                                ? "Quitar de guardados"
+                                : "Guardar publicación",
+                        );
+                    } else if (res.status === 401) {
+                        window.location.href =
+                            "/login?returnTo=" +
+                            encodeURIComponent(window.location.href);
+                    }
+                } catch (e) {
+                    console.error("[PublicationCard] Error toggling save:", e);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+</script>

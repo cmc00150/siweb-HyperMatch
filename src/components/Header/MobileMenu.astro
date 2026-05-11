@@ -1,0 +1,465 @@
+---
+import { getAllSectors, slugify } from "../../lib/sectors";
+import { CATEGORIAS, slugify as slugifyCat } from "../../lib/categorias";
+import { CCAA_LIST } from "../../lib/ccaa";
+import type { Usuario } from "../../lib/appwrite.server";
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface Props {
+    user?: Usuario | null;
+}
+const { user } = Astro.props;
+
+const allSectors = getAllSectors();
+---
+
+<div
+    class="drawer-backdrop"
+    id="mobile-menu-backdrop"
+    data-drawer-backdrop="mobile-menu"
+    aria-hidden="true"
+>
+</div>
+
+<aside
+    class="mobile-drawer"
+    id="mobile-menu-drawer"
+    role="dialog"
+    aria-label="Menú principal"
+    aria-modal="true"
+    aria-hidden="true"
+>
+    <div class="drawer-head">
+        <a href="/" class="drawer-logo">HyperMatch</a>
+        <button
+            type="button"
+            class="drawer-close icon-btn"
+            id="mobile-menu-close"
+            aria-label="Cerrar menú"
+        >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path
+                    d="M4 4l10 10M14 4L4 14"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"></path>
+            </svg>
+        </button>
+    </div>
+
+    <div class="drawer-body">
+        {
+            user ? (
+                <div class="drawer-user">
+                    <div class="user-name">{user.name}</div>
+                    <div class="user-email">{user.email}</div>
+                </div>
+            ) : (
+                <div class="drawer-auth">
+                    <a href="/login" class="btn btn-primary drawer-auth-btn">
+                        Iniciar sesión
+                    </a>
+                    <a href="/registro" class="btn btn-ghost drawer-auth-btn">
+                        Crear cuenta
+                    </a>
+                </div>
+            )
+        }
+
+        <nav class="drawer-nav">
+            <details class="drawer-section">
+                <summary class="drawer-section-head">
+                    <span>Sectores</span>
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        class="caret"
+                    >
+                        <path
+                            d="M2 4l4 4 4-4"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"></path>
+                    </svg>
+                </summary>
+                <div class="drawer-section-body">
+                    {
+allSectors.map((s) => (
+                             <a
+                                 href={`/sector/${slugify(s.Sector)}`}
+                                 class="drawer-link sub"
+                                 data-nav-level="1"
+                                 data-nav-label={s.Sector}
+                                 data-nav-href={`/sector/${slugify(s.Sector)}`}
+                             >
+                                 {s.Sector}
+                             </a>
+                         ))
+                    }
+                </div>
+            </details>
+
+            <details class="drawer-section">
+                <summary class="drawer-section-head">
+                    <span>Localización</span>
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        class="caret"
+                    >
+                        <path
+                            d="M2 4l4 4 4-4"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"></path>
+                    </svg>
+                </summary>
+                <div class="drawer-section-body">
+                    {
+                        CCAA_LIST.map((c) => (
+                            <div class="drawer-ccaa">
+                                <p class="drawer-ccaa-name">{c.name}</p>
+                                {c.provincias.map((p) => (
+                                    <a
+                                        href={`/empresas?localizacion=${encodeURIComponent(p)}`}
+                                        class="drawer-link sub"
+                                        data-nav-level="1"
+                                        data-nav-label="Resultados"
+                                        data-nav-href="/empresas"
+                                    >
+                                        {p}
+                                    </a>
+                                ))}
+                            </div>
+                        ))
+                    }
+                </div>
+            </details>
+
+            <details class="drawer-section">
+                <summary class="drawer-section-head">
+                    <span>Categorías</span>
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        class="caret"
+                    >
+                        <path
+                            d="M2 4l4 4 4-4"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"></path>
+                    </svg>
+                </summary>
+                <div class="drawer-section-body">
+                    {
+                        CATEGORIAS.map((cat) => (
+                            <a
+                                href={`/categoria/${slugifyCat(cat.titulo)}`}
+                                class="drawer-link sub"
+                                data-nav-level="1"
+                                data-nav-label={cat.titulo}
+                                data-nav-href={`/categoria/${slugifyCat(cat.titulo)}`}
+                            >
+                                {cat.titulo}
+                            </a>
+                        ))
+                    }
+                </div>
+            </details>
+
+            <a href="/empresas" class="drawer-link" data-nav-level="1" data-nav-label="Resultados" data-nav-href="/empresas">Explorar</a>
+            <a href="/precios" class="drawer-link">Precios</a>
+        </nav>
+
+        {
+            user && (
+                <>
+                    <div class="drawer-divider" />
+                    <nav class="drawer-nav">
+                        <a href="/perfil" class="drawer-link" data-nav-level="1" data-nav-label="Perfil" data-nav-href="/perfil">
+                            Mi perfil
+                        </a>
+                        <a href="/perfil/empresa" class="drawer-link" data-nav-level="2" data-nav-label="Empresa" data-nav-href="/perfil/empresa">
+                            Mi empresa
+                        </a>
+                        <a href="/perfil/publicaciones" class="drawer-link" data-nav-level="2" data-nav-label="Publicaciones" data-nav-href="/perfil/publicaciones">
+                            Mis publicaciones
+                        </a>
+                        <a href="/perfil/chats" class="drawer-link" data-nav-level="2" data-nav-label="Chats" data-nav-href="/perfil/chats">
+                            Mis chats
+                        </a>
+                        <a href="/perfil/guardados" class="drawer-link" data-nav-level="2" data-nav-label="Guardados" data-nav-href="/perfil/guardados">
+                            Guardados
+                        </a>
+                    </nav>
+                </>
+            )
+        }
+
+        <div class="drawer-footer">
+            {
+                user && (
+                    <form
+                        method="POST"
+                        action="/api/auth/logout"
+                        class="drawer-logout-form"
+                    >
+                        <button
+                            type="submit"
+                            class="btn btn-ghost drawer-logout"
+                        >
+                            Cerrar sesión
+                        </button>
+                    </form>
+                )
+            }
+            {
+                !user && (
+                    <div class="drawer-theme-row">
+                        <ThemeToggle variant="drawer" />
+                    </div>
+                )
+            }
+        </div>
+    </div>
+</aside>
+
+<script is:inline>
+    (function () {
+        var toggle = document.getElementById("mobile-menu-toggle");
+        var drawer = document.getElementById("mobile-menu-drawer");
+        var backdrop = document.getElementById("mobile-menu-backdrop");
+        var closeBtn = document.getElementById("mobile-menu-close");
+        if (!toggle || !drawer || !backdrop) return;
+
+        function open() {
+            drawer.classList.add("is-open");
+            backdrop.classList.add("is-open");
+            drawer.setAttribute("aria-hidden", "false");
+            toggle.setAttribute("aria-expanded", "true");
+            document.body.classList.add("drawer-open");
+        }
+        function close() {
+            drawer.classList.remove("is-open");
+            backdrop.classList.remove("is-open");
+            drawer.setAttribute("aria-hidden", "true");
+            toggle.setAttribute("aria-expanded", "false");
+            document.body.classList.remove("drawer-open");
+        }
+
+        toggle.addEventListener("click", open);
+        backdrop.addEventListener("click", close);
+        if (closeBtn) closeBtn.addEventListener("click", close);
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && drawer.classList.contains("is-open"))
+                close();
+        });
+
+        // Cerrar al navegar dentro del drawer
+        drawer.querySelectorAll("a").forEach(function (a) {
+            a.addEventListener("click", function () {
+                close();
+            });
+        });
+    })();
+</script>
+
+<style>
+    .mobile-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(360px, 88vw);
+        height: 100dvh;
+        background: var(--bg-elevated);
+        border-left: 1px solid var(--border);
+        z-index: 250;
+        transform: translateX(100%);
+        transition: transform 0.25s ease;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .mobile-drawer.is-open {
+        transform: translateX(0);
+    }
+
+    .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+
+    .drawer-logo {
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+
+    .drawer-close {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-md);
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+    .drawer-close:hover {
+        color: var(--text);
+        background: var(--bg-surface);
+        border-color: var(--border-2);
+    }
+
+    .drawer-body {
+        flex: 1;
+        overflow-y: auto;
+        background: var(--bg-raised);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .drawer-user {
+        padding: 12px 14px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+    }
+    .user-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+    }
+    .user-email {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: 2px;
+        word-break: break-all;
+    }
+
+    .drawer-auth {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .drawer-auth-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .drawer-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .drawer-link {
+        display: block;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        font-size: 15px;
+        color: var(--text);
+        transition: background 0.15s;
+    }
+    .drawer-link:hover {
+        background: var(--bg-surface);
+    }
+    .drawer-link.sub {
+        padding: 10px 14px;
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
+    .drawer-section {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        background: var(--bg-elevated);
+    }
+    .drawer-section[open] {
+        background: var(--bg-elevated);
+        border-color: var(--border-2);
+    }
+
+    .drawer-section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--text);
+        cursor: pointer;
+        list-style: none;
+    }
+    .drawer-section-head::-webkit-details-marker {
+        display: none;
+    }
+    .drawer-section-head .caret {
+        color: var(--text-dim);
+        transition: transform 0.2s;
+    }
+    .drawer-section[open] .drawer-section-head .caret {
+        transform: rotate(180deg);
+    }
+
+    .drawer-section-body {
+        padding: 4px 6px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        border-top: 1px solid var(--border);
+    }
+
+    .drawer-ccaa {
+        display: flex;
+        flex-direction: column;
+        margin-top: 6px;
+    }
+    .drawer-ccaa-name {
+        padding: 6px 14px 4px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .drawer-divider {
+        height: 1px;
+        background: var(--border);
+    }
+
+    .drawer-footer {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .drawer-logout-form {
+        margin-top: 0;
+    }
+    .drawer-logout {
+        width: 100%;
+        justify-content: center;
+        color: #f87171;
+    }
+</style>

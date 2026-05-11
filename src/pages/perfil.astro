@@ -1,0 +1,399 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeaderBase from "../components/Header/HeaderBase.astro";
+import Footer from "../components/Footer.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import ProfileForm from "../components/ProfileForm.tsx";
+import { Client, Avatars } from "appwrite";
+import { ENDPOINT, PROJECT_ID } from "../lib/appwrite.server";
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect("/login");
+
+const client = new Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
+const miAvatarUrl = new Avatars(client).getInitials(user.name || "User", 200, 200).href;
+
+const temaPref = user.prefs?.tema;
+const initialTheme: "light" | "dark" | null =
+  temaPref === "light" || temaPref === "dark" ? temaPref : null;
+---
+
+<BaseLayout title="Perfil — HyperMatch">
+    <HeaderBase />
+    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil" }]} />
+
+    <main class="profile-page container">
+        <nav class="profile-tabs">
+            <a href="/perfil" class="ptab active">Perfil</a>
+            <a href="/perfil/empresa" class="ptab">Mi Empresa</a>
+            <a href="/perfil/publicaciones" class="ptab">Mis Publicaciones</a>
+            <a href="/perfil/chats" class="ptab">Chats</a>
+            <a href="/perfil/guardados" class="ptab">Guardados</a>
+        </nav>
+
+        <ProfileForm
+            client:load
+            userName={user.name ?? ""}
+            userEmail={user.email ?? ""}
+            initialAvatar={miAvatarUrl}
+            initialTheme={initialTheme}
+        />
+    </main>
+
+    <Footer />
+
+    <script is:inline>
+        (function () {
+            var active = document.querySelector(".profile-tabs .ptab.active");
+            if (active && active.scrollIntoView) {
+                active.scrollIntoView({
+                    inline: "center",
+                    block: "nearest",
+                    behavior: "instant",
+                });
+            }
+        })();
+    </script>
+</BaseLayout>
+
+<style is:global>
+    .profile-page {
+        padding-top: 20px;
+        padding-bottom: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .profile-tabs {
+        display: flex;
+        gap: 4px;
+        background: rgba(var(--tint-rgb), 0.04);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+        width: fit-content;
+    }
+
+    .ptab {
+        padding: 8px 20px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .ptab:hover {
+        color: var(--text);
+    }
+    .ptab.active {
+        background: rgba(var(--tint-rgb), 0.1);
+        color: var(--text);
+    }
+
+    /* Hero */
+    .profile-hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 28px;
+        gap: 20px;
+    }
+
+    .avatar-block {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .profile-avatar {
+        width: 72px;
+        height: 72px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.1);
+        border: 2px solid var(--border-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--text-muted);
+        position: relative;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: var(--radius-full);
+    }
+
+    .avatar-edit {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        width: 24px;
+        height: 24px;
+        border-radius: var(--radius-full);
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .avatar-edit:hover {
+        background: var(--bg-raised);
+        color: var(--text);
+    }
+
+    .profile-name {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+
+    .profile-role {
+        font-size: 13px;
+        color: var(--text-dim);
+        margin-top: 2px;
+    }
+
+    .save-changes-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    /* Grid */
+    .profile-grid {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+        align-items: start;
+    }
+
+    .profile-section {
+        padding: 22px 24px;
+    }
+
+    .section-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+        color: var(--text);
+    }
+    .section-head svg {
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+    .section-head h2 {
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    /* Form */
+    .profile-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .field-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .change-pass-link {
+        font-size: 13px;
+        color: var(--text-dim);
+        text-align: left;
+        transition: color 0.15s;
+        cursor: pointer;
+        padding: 0;
+        border: none;
+        background: none;
+    }
+    .change-pass-link:hover {
+        color: var(--text-muted);
+    }
+
+    .pass-sent {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: #4ade80;
+    }
+
+    /* Notificaciones */
+    .notifications-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        min-width: 260px;
+    }
+
+    .notif-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+        gap: 16px;
+        position: relative;
+    }
+    .notif-row:last-child {
+        border-bottom: none;
+    }
+
+    .notif-label {
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
+    .notif-checkbox {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .custom-checkbox {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        border: 1px solid var(--border-2);
+        background: rgba(var(--tint-rgb), 0.04);
+        flex-shrink: 0;
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .notif-checkbox:checked + .custom-checkbox {
+        background: var(--text);
+        border-color: var(--text);
+    }
+    .notif-checkbox:checked + .custom-checkbox::after {
+        content: "";
+        width: 10px;
+        height: 7px;
+        border-left: 2px solid var(--text-contrast);
+        border-bottom: 2px solid var(--text-contrast);
+        transform: rotate(-45deg) translateY(-1px);
+        display: block;
+    }
+
+    /* Preferencias */
+    .prefs-section {
+        width: 100%;
+    }
+
+    .prefs-row {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        flex-wrap: wrap;
+    }
+
+    .pref-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 200px;
+    }
+
+    .select-input {
+        appearance: none;
+        cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        padding-right: 36px;
+    }
+
+    .dark-mode-toggle {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
+    /* Etiquetas dark/light: el visual depende sólo del atributo data-theme
+       en <html> — sin React state. Default = oscuro. */
+    .theme-label {
+        display: none;
+    }
+    .theme-label-dark {
+        display: inline;
+    }
+    [data-theme="light"] .theme-label-dark {
+        display: none;
+    }
+    [data-theme="light"] .theme-label-light {
+        display: inline;
+    }
+
+    .toggle-btn {
+        width: 46px;
+        height: 26px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.1);
+        border: 1px solid var(--border-2);
+        position: relative;
+        cursor: pointer;
+        transition: background 0.2s;
+        flex-shrink: 0;
+    }
+    /* Estado "activo" = modo oscuro (thumb a la derecha). En modo claro
+       el switch vuelve a la izquierda. */
+    .toggle-btn {
+        background: var(--text);
+    }
+    [data-theme="light"] .toggle-btn {
+        background: rgba(var(--tint-rgb), 0.1);
+    }
+
+    .toggle-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 20px;
+        height: 20px;
+        border-radius: var(--radius-full);
+        transition:
+            transform 0.2s,
+            background 0.2s;
+        display: block;
+        background: var(--text-contrast);
+        transform: translateX(20px);
+    }
+    [data-theme="light"] .toggle-btn .toggle-thumb {
+        transform: translateX(0);
+        background: rgba(var(--tint-rgb), 0.3);
+    }
+</style>

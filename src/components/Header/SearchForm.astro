@@ -1,0 +1,141 @@
+---
+interface Props {
+    searchQuery?: string;
+    className?: string;
+}
+const { searchQuery = "", className = "" } = Astro.props;
+---
+
+<form
+    action="/empresas"
+    method="get"
+    class={`search-form ${className}`}
+    role="search"
+>
+    <div class="search-wrapper">
+        <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            class="search-icon"
+        >
+            <circle
+                cx="7"
+                cy="7"
+                r="5.5"
+                stroke="currentColor"
+                stroke-width="1.5"></circle>
+            <path
+                d="M11.5 11.5L14 14"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"></path>
+        </svg>
+        <input
+            type="text"
+            name="q"
+            value={searchQuery}
+            placeholder="Buscar empresas, sectores, actividades..."
+            class="search-input"
+            aria-label="Buscar"
+        />
+    </div>
+</form>
+
+<style>
+    .search-form {
+        flex: 1;
+        max-width: 480px;
+    }
+
+    .search-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 9px 16px;
+        transition:
+            border-color 0.15s,
+            background 0.15s;
+    }
+    .search-wrapper:focus-within {
+        border-color: var(--border-focus);
+        background: var(--bg-input-hover);
+    }
+
+    .search-icon {
+        color: var(--text-dim);
+        flex-shrink: 0;
+    }
+
+    .search-input {
+        flex: 1;
+        border: none;
+        background: none;
+        font-size: 14px;
+        color: var(--text);
+        min-width: 0;
+    }
+    .search-input::placeholder {
+        color: var(--text-dim);
+    }
+
+    /* Variante mobile-bar: ocupa toda la fila inferior del header en mobile */
+    .search-form.mobile-bar {
+        flex: none;
+        max-width: none;
+        width: 100%;
+    }
+
+    @media (max-width: 1024px) {
+        .search-wrapper {
+            margin: 0 8px;
+        }
+    }
+
+    /* En mobile el buscador desktop se oculta — se renderiza en fila inferior */
+    @media (max-width: 768px) {
+        .search-form:not(.mobile-bar) {
+            display: none;
+        }
+        .search-input {
+            font-size: 16px;
+        }
+    }
+</style>
+
+<script is:inline>
+    (function () {
+        var NAV_KEY = 'nav-stack';
+        function setNavStackForResults() {
+            try {
+                localStorage.setItem(NAV_KEY, JSON.stringify([
+                    { label: 'Inicio', href: '/' },
+                    { label: 'Resultados', href: '/empresas' }
+                ]));
+            } catch (e) {}
+        }
+        document.querySelectorAll('.search-form').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                setNavStackForResults();
+                var path = window.location.pathname;
+                if (path !== '/empresas' && path !== '/publicaciones') return;
+                e.preventDefault();
+                var input = form.querySelector('input[name="q"]');
+                var q = input ? input.value.trim() : '';
+                var params = new URLSearchParams(window.location.search);
+                // Remove 'from' — search is a context reset
+                params.delete('from');
+                if (q) {
+                    params.set('q', q);
+                } else {
+                    params.delete('q');
+                }
+                window.location.href = '/empresas?' + params.toString();
+            });
+        });
+    })();
+</script>

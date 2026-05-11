@@ -1,0 +1,36 @@
+---
+import SectoresMenu from "./SectoresMenu.astro";
+import CategoriasMenu from "./CategoriasMenu.astro";
+import LocationMenu from "./LocationMenu.astro";
+---
+
+<nav class="main-nav desktop-only">
+  <SectoresMenu />
+  <CategoriasMenu />
+  <LocationMenu />
+  <a href="/empresas" class="nav-link" data-nav-level="1" data-nav-label="Resultados" data-nav-href="/empresas">Explorar</a>
+</nav>
+
+<style>
+  .main-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 12px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--bg-surface);
+  }
+</style>

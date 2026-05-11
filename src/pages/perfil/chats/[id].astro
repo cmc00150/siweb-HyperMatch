@@ -1,0 +1,524 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import HeaderBase from "../../../components/Header/HeaderBase.astro";
+import Footer from "../../../components/Footer.astro";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import ChatsIsland from "../../../components/Islands/ChatsIsland.astro";
+import Chat, { type ChatMessage } from "../../../components/Chat.tsx";
+import {
+    createSessionClient,
+    createAdminClient,
+    DATABASE_ID,
+    ENDPOINT,
+    PROJECT_ID,
+    CHATS_COLL,
+    MESSAGES_COLL,
+} from "../../../lib/appwrite.server";
+import { Query } from "node-appwrite";
+
+const { id: chatId } = Astro.params;
+const user = Astro.locals.user!;
+const session = Astro.locals.session!;
+
+const { databases } = createSessionClient(session);
+
+let chat: any = null;
+try {
+    chat = await databases.getDocument(DATABASE_ID, CHATS_COLL, chatId!);
+} catch {
+    return Astro.redirect("/perfil/chats");
+}
+
+// chat.companyOwner es la empresa autopopulada (relación N:1 a empresas).
+const empresa = chat.companyOwner ?? null;
+
+// Preferimos el campo desnormalizado en el chat. Si por algún motivo está
+// vacío (chats antiguos), caemos a empresa.id_usuario.
+const companyOwnerUserId: string | null =
+    chat.companyOwnerUserId ?? empresa?.id_usuario ?? null;
+
+const isBuyer = chat.userId === user.$id;
+const isCompanyOwner =
+    companyOwnerUserId !== null && companyOwnerUserId === user.$id;
+
+if (!isBuyer && !isCompanyOwner) {
+    return Astro.redirect("/perfil/chats");
+}
+
+// Cargar últimos 100 mensajes a través de la back-relation `chat` en messages.
+let messages: ChatMessage[] = [];
+try {
+    const msgs = await databases.listDocuments(DATABASE_ID, MESSAGES_COLL, [
+        Query.equal("chat", [chatId!]),
+        Query.orderAsc("$createdAt"),
+        Query.limit(100),
+    ]);
+    messages = msgs.documents as unknown as ChatMessage[];
+} catch (e: any) {
+    console.error("[chats.id] Error listando messages:", e?.message ?? e);
+    /* sin mensajes — chat recién creado */
+}
+
+const status: "pending" | "accepted" | "rejected" =
+    chat.status === "accepted" || chat.status === "rejected"
+        ? chat.status
+        : "pending";
+
+// Datos del peer: si soy comprador, peer = empresa. Si soy empresa, peer = comprador.
+const viewerRole: "buyer" | "company" = isBuyer ? "buyer" : "company";
+let peerName = isBuyer ? (empresa?.name ?? "Empresa") : "Usuario";
+if (!isBuyer) {
+    try {
+        const { users } = createAdminClient();
+        const buyer = await users.get(chat.userId);
+        peerName = buyer.name || buyer.email || "Usuario";
+    } catch (e: any) {
+        console.error("[chats.id] users.get error:", e?.message ?? e);
+    }
+}
+const peerAvatar = isBuyer ? (empresa?.logo ?? null) : null;
+const peerLink = isBuyer && empresa?.$id ? `/empresa/${empresa.$id}` : null;
+
+const pageTitle = `Chat con ${peerName} — HyperMatch`;
+---
+
+<BaseLayout title={pageTitle}>
+    <HeaderBase />
+    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Chats", href: "/perfil/chats" }, { label: "Chat" }]} />
+
+    <main class="chat-page container">
+        <nav class="profile-tabs">
+            <a href="/perfil" class="ptab">Perfil</a>
+            <a href="/perfil/empresa" class="ptab">Mis Empresas</a>
+            <a href="/perfil/publicaciones" class="ptab">Mis Publicaciones</a>
+            <a href="/perfil/chats" class="ptab active">Chats</a>
+            <a href="/perfil/guardados" class="ptab">Guardados</a>
+        </nav>
+
+        <div class="chat-layout">
+            <aside class="chats-sidebar">
+                <ChatsIsland server:defer>
+                    <div slot="fallback" class="chats-loading-skeleton">
+                        <div class="sidebar-header" style="opacity: 0.5;">
+                            <h2 class="sidebar-title">Conversaciones</h2>
+                            <span class="chat-count">-</span>
+                        </div>
+                        <div class="empty-chats" style="opacity: 0.7;">
+                            <p>Cargando chats...</p>
+                        </div>
+                    </div>
+                </ChatsIsland>
+            </aside>
+
+            <Chat
+                client:load
+                chatId={chat.$id}
+                viewerRole={viewerRole}
+                peerName={peerName}
+                peerAvatar={peerAvatar}
+                peerLink={peerLink}
+                initialStatus={status}
+                userId={user.$id}
+                initialMessages={messages}
+                endpoint={ENDPOINT}
+                projectId={PROJECT_ID}
+                databaseId={DATABASE_ID}
+                messagesCollection={MESSAGES_COLL}
+                chatsCollection={CHATS_COLL}
+            />
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<style>
+    .chat-page {
+        padding-top: 20px;
+        padding-bottom: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .chat-layout {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 16px;
+        height: calc(100vh - 200px);
+        min-height: 500px;
+    }
+
+    /* === Sidebar (lista de chats) === */
+    .chats-sidebar {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--bg-raised);
+        padding: 10px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+    }
+    :global(.chats-sidebar .sidebar-header) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 18px 12px;
+        border-bottom: 1px solid var(--border);
+    }
+    :global(.chats-sidebar .sidebar-title) {
+        font-size: 15px;
+        font-weight: 600;
+    }
+    :global(.chats-sidebar .chat-count) {
+        font-size: 12px;
+        background: rgba(var(--tint-rgb), 0.08);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 2px 8px;
+        color: var(--text-dim);
+    }
+    :global(.chats-sidebar .empty-chats) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-dim);
+    }
+    :global(.chats-sidebar .chat-list) {
+        list-style: none;
+        overflow-y: auto;
+        flex: 1;
+    }
+    :global(.chats-sidebar .chat-item) {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 18px;
+        transition: background 0.15s;
+    }
+    :global(.chats-sidebar .chat-item:hover) {
+        background: rgba(var(--tint-rgb), 0.04);
+    }
+    :global(.chats-sidebar .chat-avatar) {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.1);
+        border: 1px solid var(--border-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-muted);
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+    :global(.chats-sidebar .chat-info) {
+        flex: 1;
+        min-width: 0;
+    }
+    :global(.chats-sidebar .chat-name-row) {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 3px;
+    }
+    :global(.chats-sidebar .chat-name) {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    :global(.chats-sidebar .chat-time) {
+        font-size: 11px;
+        color: var(--text-dim);
+        flex-shrink: 0;
+    }
+    :global(.chats-sidebar .chat-preview) {
+        font-size: 12px;
+        color: var(--text-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* === Tabs de perfil === */
+    .profile-tabs {
+        display: flex;
+        gap: 4px;
+        background: rgba(var(--tint-rgb), 0.04);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+        width: fit-content;
+        margin-bottom: 4px;
+    }
+    .ptab {
+        padding: 8px 20px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .ptab:hover {
+        color: var(--text);
+    }
+    .ptab.active {
+        background: rgba(var(--tint-rgb), 0.1);
+        color: var(--text);
+    }
+
+    /* === Chat window (estilos del componente React) === */
+    :global(.chat-window) {
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-surface);
+        padding: 10px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        min-height: 0;
+    }
+
+    :global(.chat-bar) {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(var(--tint-rgb), 0.02);
+        flex-shrink: 0;
+    }
+    :global(.chat-bar-close),
+    :global(.chat-bar-info) {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-md);
+        color: var(--text-muted);
+        background: rgba(var(--tint-rgb), 0.04);
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+        transition:
+            background 0.15s,
+            color 0.15s;
+    }
+    :global(.chat-bar-close:hover),
+    :global(.chat-bar-info:hover) {
+        background: rgba(var(--tint-rgb), 0.1);
+        color: var(--text);
+    }
+    :global(.chat-bar-info) {
+        margin-left: auto;
+    }
+    :global(.chat-bar-identity) {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
+    }
+    :global(.chat-bar-avatar) {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.1);
+        border: 1px solid var(--border-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+    :global(.chat-bar-avatar img) {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    :global(.chat-bar-name) {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        flex: 1;
+    }
+
+    :global(.messages-area) {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    :global(.no-messages) {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: var(--text-dim);
+        text-align: center;
+        padding: 0 24px;
+    }
+
+    :global(.pending-state) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 24px;
+        text-align: center;
+        color: var(--text-dim);
+    }
+    :global(.pending-state svg) {
+        color: var(--text-muted);
+    }
+    :global(.pending-title) {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+    }
+    :global(.pending-sub) {
+        font-size: 13px;
+        max-width: 320px;
+        line-height: 1.5;
+    }
+
+    :global(.message) {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-width: 70%;
+    }
+    :global(.message.own) {
+        align-self: flex-end;
+        align-items: flex-end;
+    }
+    :global(.message.other) {
+        align-self: flex-start;
+    }
+    :global(.msg-peer-row) {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+    }
+    :global(.msg-avatar) {
+        width: 22px;
+        height: 22px;
+        border-radius: var(--radius-full);
+        background: rgba(var(--tint-rgb), 0.1);
+        border: 1px solid var(--border-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--text-muted);
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+    :global(.msg-avatar img) {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    :global(.msg-sender) {
+        font-size: 11px;
+        color: var(--text-dim);
+    }
+    :global(.msg-bubble) {
+        background: rgba(var(--tint-rgb), 0.07);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    :global(.message.own .msg-bubble) {
+        background: rgba(var(--tint-rgb), 0.14);
+        border-color: var(--border-2);
+    }
+    :global(.msg-content) {
+        font-size: 14px;
+        color: var(--text);
+        line-height: 1.5;
+        word-break: break-word;
+        white-space: pre-wrap;
+    }
+    :global(.msg-time) {
+        font-size: 10px;
+        color: var(--text-dim);
+        align-self: flex-end;
+    }
+
+    :global(.message-form) {
+        display: flex;
+        gap: 10px;
+        padding: 16px;
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+    :global(.message-input) {
+        flex: 1;
+    }
+    :global(.send-btn) {
+        flex-shrink: 0;
+        padding: 9px 16px;
+    }
+    :global(.send-btn:disabled) {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    :global(.send-error) {
+        padding: 8px 16px;
+        font-size: 12px;
+        color: var(--danger);
+        border-top: 1px solid var(--border);
+        background: rgba(239, 68, 68, 0.06);
+    }
+
+    /* === Mobile === */
+    @media (max-width: 768px) {
+        .chat-layout {
+            grid-template-columns: 1fr;
+            height: calc(100dvh - 220px);
+            min-height: 400px;
+        }
+        .chats-sidebar {
+            display: none;
+        }
+        :global(.messages-area) {
+            padding: 14px;
+        }
+        :global(.message-form) {
+            padding: 12px;
+        }
+        :global(.message) {
+            max-width: 85%;
+        }
+    }
+</style>

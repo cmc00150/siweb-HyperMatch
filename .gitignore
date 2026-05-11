@@ -1,0 +1,17 @@
+.env
+SCHEMA.txt
+.agents
+.astro
+.claude
+.zed
+.terraform*
+terraform.tfstate*
+dist
+node_modules
+wireframes
+*.png
+*.md
+*.tar*
+terraform*
+seed*
+appwrite.config.json

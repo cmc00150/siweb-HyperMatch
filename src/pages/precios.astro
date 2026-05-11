@@ -1,0 +1,785 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeaderBase from "../components/Header/HeaderBase.astro";
+import Footer from "../components/Footer.astro";
+import { SESSION_COOKIE } from "../lib/appwrite.server";
+
+const isLoggedIn = Astro.cookies.has(SESSION_COOKIE);
+---
+
+<BaseLayout
+    title="Precios — HyperMatch"
+    description="Planes de HyperMatch. Gratis para siempre o Premium por 25 €/mes."
+>
+    <HeaderBase />
+
+    <main class="pricing-page container">
+        <div class="pricing-hero">
+            <h1 class="pricing-title">Planes simples y transparentes</h1>
+            <p class="pricing-sub">
+                Empieza gratis. Escala cuando lo necesites.
+            </p>
+
+            <div class="billing-toggle" id="billing-toggle">
+                <button class="toggle-opt active" data-period="monthly"
+                    >Mensual</button
+                >
+                <button class="toggle-opt" data-period="annual">
+                    Anual
+                    <span class="discount-chip">−25%</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="plans-grid">
+            <!-- Free -->
+            <div class="plan-card">
+                <div class="plan-header">
+                    <span class="plan-name">Gratis</span>
+                    <div class="plan-price">
+                        <span class="price-amount">0 €</span>
+                        <span class="price-period">para siempre</span>
+                    </div>
+                </div>
+
+                <p class="plan-desc">
+                    Para descubrir HyperMatch y conectar con tus primeros
+                    proveedores.
+                </p>
+
+                <a href="/registro" class="btn btn-ghost plan-cta"
+                    >Empezar gratis</a
+                >
+
+                <ul class="feature-list">
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Acceso al directorio completo
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Hasta 5 empresas guardadas
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        1 empresa registrada
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        1 publicación activa
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Hasta 5 imágenes por empresa
+                    </li>
+                    <li class="feature-item muted">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="x-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M5 5l4 4M9 5l-4 4"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"></path>
+                        </svg>
+                        Icono premium
+                    </li>
+                    <li class="feature-item muted">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="x-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M5 5l4 4M9 5l-4 4"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"></path>
+                        </svg>
+                        Mayor relevancia en búsquedas
+                    </li>
+                    <li class="feature-item muted">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="x-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M5 5l4 4M9 5l-4 4"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"></path>
+                        </svg>
+                        Códigos de invitación para reseñas
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Premium -->
+            <div class="plan-card plan-featured">
+                <div class="featured-badge">Popular</div>
+
+                <div class="plan-header">
+                    <span class="plan-name">Premium</span>
+                    <div class="plan-price">
+                        <span class="price-amount" id="price-amount">25 €</span>
+                        <span class="price-period" id="price-period">/ mes</span
+                        >
+                    </div>
+                    <p
+                        class="price-annual-note"
+                        id="annual-note"
+                        style="display:none;"
+                    >
+                        250 € facturado anualmente
+                    </p>
+                </div>
+
+                <p class="plan-desc">
+                    Para empresas que quieren maximizar su visibilidad y gestión
+                    en HyperMatch.
+                </p>
+
+                <a
+                    href={isLoggedIn ? "/perfil" : "/registro"}
+                    class="btn btn-primary plan-cta"
+                >
+                    {isLoggedIn ? "Actualizar a Premium" : "Empezar Premium"}
+                </a>
+
+                <ul class="feature-list">
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Todo lo del plan Gratis
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Guardados ilimitados
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Icono especial Premium en tu perfil
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Múltiples empresas y publicaciones
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Modificar opciones de contacto visibles
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Acceso a lista de empresas a recomendar
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Códigos para invitar reseñas anónimas
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Más de 5 imágenes por empresa
+                    </li>
+                    <li class="feature-item">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 14 14"
+                            fill="none"
+                            class="check-icon"
+                        >
+                            <circle
+                                cx="7"
+                                cy="7"
+                                r="6"
+                                stroke="currentColor"
+                                stroke-width="1.3"></circle>
+                            <path
+                                d="M4.5 7l2 2 3-3"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                        Mayor relevancia en resultados de búsqueda
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="faq-section">
+            <h2 class="faq-title">Preguntas frecuentes</h2>
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h3 class="faq-q">¿Puedo cancelar en cualquier momento?</h3>
+                    <p class="faq-a">
+                        Sí. No hay permanencia. Cancelas cuando quieras y
+                        mantienes el acceso Premium hasta el final del período
+                        pagado.
+                    </p>
+                </div>
+                <div class="faq-item">
+                    <h3 class="faq-q">
+                        ¿Qué pasa si supero el límite gratuito?
+                    </h3>
+                    <p class="faq-a">
+                        Necesitarás Premium para añadir más empresas o
+                        publicaciones. Tus datos existentes no se eliminan.
+                    </p>
+                </div>
+                <div class="faq-item">
+                    <h3 class="faq-q">¿Los precios incluyen IVA?</h3>
+                    <p class="faq-a">
+                        Los precios mostrados no incluyen IVA. Se aplicará el
+                        IVA correspondiente según tu país en el momento del
+                        pago.
+                    </p>
+                </div>
+                <div class="faq-item">
+                    <h3 class="faq-q">¿Qué métodos de pago aceptáis?</h3>
+                    <p class="faq-a">
+                        Aceptamos tarjeta de crédito/débito (Visa, Mastercard,
+                        Amex) y SEPA. Pagos seguros gestionados por Stripe.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<script is:inline>
+    const toggle = document.getElementById("billing-toggle");
+    const priceEl = document.getElementById("price-amount");
+    const periodEl = document.getElementById("price-period");
+    const annualNote = document.getElementById("annual-note");
+
+    toggle?.querySelectorAll(".toggle-opt").forEach((btn) => {
+        btn.addEventListener("click", function () {
+            toggle
+                .querySelectorAll(".toggle-opt")
+                .forEach((b) => b.classList.remove("active"));
+            this.classList.add("active");
+            const isAnnual = this.dataset.period === "annual";
+            priceEl.textContent = isAnnual ? "20,83 €" : "25 €";
+            periodEl.textContent = "/ mes";
+            annualNote.style.display = isAnnual ? "block" : "none";
+        });
+    });
+</script>
+
+<style>
+    .pricing-page {
+        padding-top: 60px;
+        padding-bottom: 80px;
+        display: flex;
+        flex-direction: column;
+        gap: 60px;
+    }
+
+    .pricing-hero {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .pricing-title {
+        font-size: 36px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--text);
+    }
+
+    .pricing-sub {
+        font-size: 16px;
+        color: var(--text-dim);
+    }
+
+    .billing-toggle {
+        display: flex;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+        gap: 2px;
+        margin-top: 8px;
+    }
+
+    .toggle-opt {
+        padding: 8px 22px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: none;
+        background: none;
+    }
+    .toggle-opt:hover {
+        color: var(--text);
+    }
+    .toggle-opt.active {
+        background: var(--bg-elevated);
+        color: var(--text);
+    }
+
+    .discount-chip {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        background: rgba(154, 230, 180, 0.12);
+        border: 1px solid rgba(154, 230, 180, 0.25);
+        border-radius: var(--radius-full);
+        color: var(--success);
+        letter-spacing: 0.02em;
+    }
+
+    .plans-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        max-width: 860px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    .plan-card {
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        position: relative;
+    }
+
+    .plan-featured {
+        border-color: rgba(var(--tint-rgb), 0.15);
+    }
+
+    .featured-badge {
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 3px 14px;
+        background: var(--text);
+        color: var(--bg);
+        border-radius: var(--radius-full);
+    }
+
+    .plan-header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .plan-name {
+        font-size: 14px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-dim);
+    }
+
+    .plan-price {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    .price-amount {
+        font-size: 42px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--text);
+    }
+
+    .price-period {
+        font-size: 14px;
+        color: var(--text-dim);
+    }
+
+    .price-annual-note {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: -4px;
+    }
+
+    .plan-desc {
+        font-size: 14px;
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
+
+    .plan-cta {
+        width: 100%;
+        text-align: center;
+        justify-content: center;
+    }
+
+    .feature-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .feature-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
+    .feature-item.muted {
+        color: var(--text-dim);
+    }
+
+    .check-icon {
+        color: #4ade80;
+        flex-shrink: 0;
+    }
+    .x-icon {
+        color: var(--text-dim);
+        flex-shrink: 0;
+    }
+
+    .faq-section {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        max-width: 860px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    .faq-title {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+
+    .faq-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .faq-item {
+        padding: 20px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .faq-q {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .faq-a {
+        font-size: 13px;
+        color: var(--text-dim);
+        line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+        .plans-grid,
+        .faq-grid {
+            grid-template-columns: 1fr;
+        }
+        .pricing-title {
+            font-size: 26px;
+        }
+        .billing-toggle {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>

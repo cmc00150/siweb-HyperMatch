@@ -1,0 +1,850 @@
+---
+import { getAllSectors } from "../lib/sectors";
+import CatDropdowns from "./CatDropdowns.astro";
+
+interface Props {
+    company?: Record<string, any>;
+    action: string;
+    cancelHref: string;
+    submitLabel?: string;
+    showNifValidation?: boolean;
+    lockedName?: string;
+    lockedNif?: string;
+}
+
+const {
+    company,
+    action,
+    cancelHref,
+    submitLabel = "Guardar",
+    lockedName,
+    lockedNif,
+} = Astro.props;
+
+const allSectors = getAllSectors();
+---
+
+<form method="POST" action={action} id="empresa-form" class="empresa-form">
+    <section class="form-upper-section">
+        <div class="form-section">
+            <h2 class="form-section-title">NIF de la empresa</h2>
+            <span>{lockedNif}</span>
+        </div>
+        <div class="form-section">
+            <h2 class="form-section-title">Nombre de la empresa</h2>
+            <span>{lockedName}</span>
+        </div>
+    </section>
+
+    <!-- Datos básicos -->
+    <div class="form-section">
+        <h2 class="form-section-title">Datos de la empresa</h2>
+
+        <div class="form-row">
+            <div class="field">
+                <label class="field-label">SECTOR</label>
+                <details class="filter-accordion" id="details-sector">
+                    <summary
+                        id="summary-sector"
+                        class="input accordion-summary"
+                    >
+                        <span class="summary-text">
+                            {
+                                company?.sector
+                                    ? company.sector
+                                    : "Seleccionar sector"
+                            }
+                        </span>
+                    </summary>
+                    <div class="accordion-body">
+                        {
+                            allSectors.map((s) => (
+                                <label class="filter-check small">
+                                    <input
+                                        type="radio"
+                                        name="sector"
+                                        value={s.Sector}
+                                        checked={company?.sector === s.Sector}
+                                    />
+                                    <span class="checkmark radio" />
+                                    <span>{s.Sector}</span>
+                                </label>
+                            ))
+                        }
+                    </div>
+                </details>
+                {
+                    company?.sector && (
+                        <input
+                            type="hidden"
+                            id="sector-hidden"
+                            name="sector"
+                            value={company.sector}
+                        />
+                    )
+                }
+            </div>
+            <div class="field">
+                <label class="field-label">GRUPO</label>
+                <details
+                    class="filter-accordion {company?.grupo ? '' : 'disabled'}"
+                    id="details-grupo"
+                >
+                    <summary id="summary-grupo" class="input accordion-summary">
+                        <span class="summary-text">
+                            {
+                                company?.grupo
+                                    ? company.grupo.split(":")[0].trim()
+                                    : "Selecciona primero un sector"
+                            }
+                        </span>
+                    </summary>
+                    <div class="accordion-body" id="body-grupo"></div>
+                </details>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="field" style="grid-column: 1 / -1;">
+                <label class="field-label"
+                    >ACTIVIDAD <span class="required">*</span></label
+                >
+                <details
+                    class="filter-accordion {company?.actividad ? '' : 'disabled'}"
+                    id="details-actividad"
+                >
+                    <summary
+                        id="summary-actividad"
+                        class="input accordion-summary"
+                    >
+                        <span class="summary-text">
+                            {
+                                company?.actividad
+                                    ? company.actividad.includes(" - ")
+                                        ? company.actividad.split(" - ")[1]
+                                        : company.actividad
+                                    : "Selecciona primero un grupo"
+                            }
+                        </span>
+                    </summary>
+                    <div class="accordion-body" id="body-actividad"></div>
+                </details>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="field">
+                <label class="field-label" for="direccion"
+                    >DIRECCIÓN <span class="required">*</span></label
+                >
+                <input
+                    type="text"
+                    id="direccion"
+                    name="direccion"
+                    class="input"
+                    required
+                    placeholder="Calle, número..."
+                    value={company?.direccion ?? ""}
+                />
+            </div>
+            <div class="field">
+                <label class="field-label" for="poblacion"
+                    >CIUDAD / LOCALIZACIÓN <span class="required">*</span
+                    ></label
+                >
+                <input
+                    type="text"
+                    id="poblacion"
+                    name="poblacion"
+                    class="input"
+                    required
+                    placeholder="Madrid, Barcelona..."
+                    value={company?.poblacion ?? ""}
+                />
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="descripcion"
+                >DESCRIPCIÓN<span class="required">*</span></label
+            >
+            <textarea
+                id="descripcion"
+                name="descripcion"
+                class="input textarea"
+                rows="4"
+                placeholder="Describe tu empresa, productos o servicios..."
+                >{company?.descripcion ?? ""}</textarea
+            >
+        </div>
+    </div>
+
+    <!-- Imágenes -->
+    <div class="form-section">
+        <h2 class="form-section-title">Imágenes</h2>
+
+        <div class="field">
+            <label class="field-label" for="banner"
+                >URL DEL BANNER <span class="required">*</span></label
+            >
+            <input
+                type="url"
+                id="banner"
+                name="banner"
+                class="input"
+                placeholder="https://..."
+                value={company?.banner ?? ""}
+                required
+            />
+        </div>
+        <div class="field">
+            <label class="field-label" for="logo"
+                >URL DEL LOGO <span class="required">*</span></label
+            >
+            <input
+                type="url"
+                id="logo"
+                name="logo"
+                class="input"
+                placeholder="https://..."
+                value={company?.logo ?? ""}
+            />
+        </div>
+    </div>
+
+    <!-- Contacto -->
+    <div class="form-section">
+        <h2 class="form-section-title">Contacto</h2>
+        <p class="section-note">Solo visible para usuarios registrados.</p>
+
+        <div class="form-row">
+            <div class="field">
+                <label class="field-label" for="phone">TELÉFONO</label>
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    class="input"
+                    placeholder="+34 600 000 000"
+                    value={company?.phone ?? ""}
+                />
+            </div>
+            <div class="field">
+                <label class="field-label" for="email"
+                    >EMAIL DE LA EMPRESA</label
+                >
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="input"
+                    placeholder="empresa@ejemplo.com"
+                    value={company?.email ?? ""}
+                />
+            </div>
+        </div>
+    </div>
+
+    <!-- Detalles operativos -->
+    <div class="form-section">
+        <h2 class="form-section-title">Detalles operativos</h2>
+
+        <div class="form-row three-col">
+            <div class="field">
+                <label class="field-label" for="pedidoMin">PEDIDO MÍNIMO</label>
+                <input
+                    type="number"
+                    id="pedidoMin"
+                    name="pedidoMin"
+                    class="input"
+                    min="0"
+                    placeholder="0"
+                    value={company?.pedidoMin ?? ""}
+                />
+            </div>
+            <div class="field">
+                <label class="field-label" for="empleados">EMPLEADOS</label>
+                <input
+                    type="number"
+                    id="empleados"
+                    name="empleados"
+                    class="input"
+                    min="0"
+                    placeholder="0"
+                    value={company?.empleados ?? ""}
+                />
+            </div>
+            <div class="field">
+                <label class="field-label" for="antiguedad"
+                    >ANTIGÜEDAD (AÑOS)</label
+                >
+                <input
+                    type="number"
+                    id="antiguedad"
+                    name="antiguedad"
+                    class="input"
+                    min="0"
+                    placeholder="0"
+                    value={company?.antiguedad ?? ""}
+                />
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="field">
+                <label class="field-label" for="zonaEntrega"
+                    >ZONA DE ENTREGA</label
+                >
+                <input
+                    type="text"
+                    id="zonaEntrega"
+                    name="zonaEntrega"
+                    class="input"
+                    placeholder="Nacional, Comunidad de Madrid..."
+                    value={company?.zonaEntrega ?? ""}
+                />
+            </div>
+            <div class="field">
+                <label class="field-label" for="disponibilidad"
+                    >DISPONIBILIDAD</label
+                >
+                <input
+                    type="text"
+                    id="disponibilidad"
+                    name="disponibilidad"
+                    class="input"
+                    placeholder="Lunes a viernes, 9h-18h"
+                    value={company?.disponibilidad ?? ""}
+                />
+            </div>
+        </div>
+    </div>
+
+    <CatDropdowns />
+
+    <!-- Acciones -->
+    <div class="form-actions">
+        <div class="actions-row">
+            <a href={cancelHref} class="btn btn-ghost">Cancelar</a>
+            <button type="submit" id="submit-btn" class="btn btn-primary">
+                {submitLabel}
+            </button>
+        </div>
+    </div>
+</form>
+
+<script is:inline define:vars={{ allSectors }}>
+    (function () {
+        const sectorSummary = document.getElementById("summary-sector");
+        const grupoSummary = document.getElementById("summary-grupo");
+        const actividadSummary = document.getElementById("summary-actividad");
+        const grupoBody = document.getElementById("body-grupo");
+        const actividadBody = document.getElementById("body-actividad");
+        const sectorDetails = document.getElementById("details-sector");
+        const grupoDetails = document.getElementById("details-grupo");
+        const actividadDetails = document.getElementById("details-actividad");
+
+        let currentSector = "";
+        let currentGrupo = "";
+
+        document.addEventListener("change", function (e) {
+            const target = e.target;
+            if (target.name === "sector") {
+                currentSector = target.value;
+                sectorSummary.querySelector(".summary-text").textContent =
+                    currentSector;
+                sectorDetails.removeAttribute("open");
+                populateGrupo(currentSector);
+                grupoDetails.setAttribute("open", "");
+            } else if (target.name === "grupo") {
+                currentGrupo = target.value;
+                grupoSummary.querySelector(".summary-text").textContent =
+                    currentGrupo.split(":")[0].trim();
+                grupoDetails.removeAttribute("open");
+                populateActividad(currentSector, currentGrupo);
+                actividadDetails.setAttribute("open", "");
+            } else if (target.name === "actividad") {
+                const val = target.value;
+                actividadSummary.querySelector(".summary-text").textContent =
+                    val.includes(" - ") ? val.split(" - ")[1] : val;
+                actividadDetails.removeAttribute("open");
+            }
+        });
+
+        document.addEventListener("click", function (event) {
+            const inside = event.target.closest(".filter-accordion");
+            if (!inside) {
+                document
+                    .querySelectorAll(".filter-accordion[open]")
+                    .forEach((d) => d.removeAttribute("open"));
+            } else {
+                document
+                    .querySelectorAll(".filter-accordion[open]")
+                    .forEach((d) => {
+                        if (d !== event.target.closest(".filter-accordion"))
+                            d.removeAttribute("open");
+                    });
+            }
+        });
+
+        function populateGrupo(sectorName) {
+            grupoBody.innerHTML = "";
+            grupoSummary.querySelector(".summary-text").textContent =
+                "Seleccionar grupo";
+            actividadBody.innerHTML = "";
+            actividadSummary.querySelector(".summary-text").textContent =
+                "Selecciona primero un grupo";
+            grupoDetails.classList.remove("disabled");
+            actividadDetails.classList.add("disabled");
+            if (!sectorName) return;
+            const sd = allSectors.find((s) => s.Sector === sectorName);
+            if (!sd) return;
+            sd.Grupos.forEach((g) => {
+                const txt = g.Grupo.split(":")[0].trim();
+                grupoBody.insertAdjacentHTML(
+                    "beforeend",
+                    `
+        <label class="filter-check small">
+          <input type="radio" name="grupo" value="${g.Grupo}" />
+          <span class="checkmark radio"></span>
+          <span>${txt}</span>
+        </label>`,
+                );
+            });
+        }
+
+        function populateActividad(sectorName, grupoName) {
+            actividadBody.innerHTML = "";
+            actividadSummary.querySelector(".summary-text").textContent =
+                "Seleccionar actividad";
+            actividadDetails.classList.remove("disabled");
+            if (!sectorName || !grupoName) return;
+            const sd = allSectors.find((s) => s.Sector === sectorName);
+            if (!sd) return;
+            const gd = sd.Grupos.find((g) => g.Grupo === grupoName);
+            if (!gd) return;
+            gd.Actividades.forEach((a) => {
+                const txt = a.includes(" - ") ? a.split(" - ")[1] : a;
+                actividadBody.insertAdjacentHTML(
+                    "beforeend",
+                    `
+        <label class="filter-check small">
+          <input type="radio" name="actividad" value="${a}" />
+          <span class="checkmark radio"></span>
+          <span>${txt}</span>
+        </label>`,
+                );
+            });
+        }
+    })();
+</script>
+
+<script is:inline>
+    (function () {
+        const tagsHidden = document.getElementById("tags-hidden");
+        if (!tagsHidden) return;
+
+        let tags = tagsHidden.value
+            ? tagsHidden.value.split(",").filter(Boolean)
+            : [];
+
+        /* ---- helpers ---- */
+        function syncHidden() {
+            tagsHidden.value = tags.join(",");
+        }
+
+        function addTag(tag) {
+            const safe = tag.replace(/[<>"'&]/g, "");
+            if (!safe || tags.includes(safe)) return;
+            tags.push(safe);
+            syncHidden();
+        }
+
+        function removeTag(tag) {
+            tags = tags.filter((t) => t !== tag);
+            syncHidden();
+        }
+
+        function updateCount(wrap) {
+            const countEl = wrap.querySelector(".cat-trigger-count");
+            if (!countEl) return;
+            const n = wrap.querySelectorAll(
+                ".subcat-cb:checked, .item-pill.selected",
+            ).length;
+            if (n > 0) {
+                countEl.textContent =
+                    n + " seleccionado" + (n !== 1 ? "s" : "");
+                countEl.classList.add("has-count");
+            } else {
+                countEl.textContent = "";
+                countEl.classList.remove("has-count");
+            }
+        }
+
+        function enableItemsFor(subcatName, enable) {
+            const row = document.querySelector(
+                `.item-pills-row[data-items-for="${subcatName}"]`,
+            );
+            if (!row) return;
+            row.querySelectorAll(".item-pill").forEach(function (pill) {
+                pill.disabled = !enable;
+                if (!enable && pill.classList.contains("selected")) {
+                    pill.classList.remove("selected");
+                    removeTag(pill.dataset.item);
+                }
+            });
+        }
+
+        /* ---- dropdown open/close ---- */
+        document.querySelectorAll(".cat-trigger").forEach(function (trigger) {
+            trigger.addEventListener("click", function (e) {
+                e.stopPropagation();
+                const wrap = this.closest(".cat-dropdown-wrap");
+                const panel = wrap.querySelector(".cat-panel");
+                const isOpen = panel.classList.contains("open");
+
+                // close all
+                document.querySelectorAll(".cat-panel").forEach(function (p) {
+                    p.classList.remove("open");
+                });
+                document.querySelectorAll(".cat-trigger").forEach(function (t) {
+                    t.setAttribute("aria-expanded", "false");
+                });
+
+                if (!isOpen) {
+                    panel.classList.add("open");
+                    this.setAttribute("aria-expanded", "true");
+                }
+            });
+        });
+
+        document.addEventListener("click", function (e) {
+            if (!e.target.closest(".cat-dropdown-wrap")) {
+                document.querySelectorAll(".cat-panel").forEach(function (p) {
+                    p.classList.remove("open");
+                });
+                document.querySelectorAll(".cat-trigger").forEach(function (t) {
+                    t.setAttribute("aria-expanded", "false");
+                });
+            }
+        });
+
+        /* ---- subcategory toggle ---- */
+        document.querySelectorAll(".subcat-cb").forEach(function (cb) {
+            cb.addEventListener("change", function () {
+                const name = this.dataset.subcat;
+                if (this.checked) {
+                    addTag(name);
+                    enableItemsFor(name, true);
+                } else {
+                    removeTag(name);
+                    enableItemsFor(name, false);
+                }
+                updateCount(this.closest(".cat-dropdown-wrap"));
+            });
+        });
+
+        /* ---- item pill toggle ---- */
+        document.querySelectorAll(".item-pill").forEach(function (pill) {
+            pill.addEventListener("click", function () {
+                if (this.disabled) return;
+                if (this.classList.contains("selected")) {
+                    this.classList.remove("selected");
+                    removeTag(this.dataset.item);
+                } else {
+                    this.classList.add("selected");
+                    addTag(this.dataset.item);
+                }
+                updateCount(this.closest(".cat-dropdown-wrap"));
+            });
+        });
+
+        /* ---- init from existing tags (edit mode) ---- */
+        tags.forEach(function (tag) {
+            // Check if it matches a subcategory
+            const cb = document.querySelector(
+                '.subcat-cb[data-subcat="' + tag + '"]',
+            );
+            if (cb) {
+                cb.checked = true;
+                enableItemsFor(tag, true);
+            }
+        });
+        tags.forEach(function (tag) {
+            // Check if it matches an item pill
+            const pill = document.querySelector(
+                '.item-pill[data-item="' + tag + '"]',
+            );
+            if (pill) {
+                pill.classList.add("selected");
+                // ensure parent is enabled
+                const parentName = pill.dataset.parent;
+                const parentCb = document.querySelector(
+                    '.subcat-cb[data-subcat="' + parentName + '"]',
+                );
+                if (parentCb && !parentCb.checked) {
+                    parentCb.checked = true;
+                    enableItemsFor(parentName, true);
+                    addTag(parentName);
+                }
+            }
+        });
+
+        document
+            .querySelectorAll(".cat-dropdown-wrap")
+            .forEach(function (wrap) {
+                updateCount(wrap);
+            });
+    })();
+</script>
+
+<style is:global>
+    .empresa-form {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    .form-upper-section {
+        display: flex;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .form-section {
+        display: flex;
+        flex: 1 1 auto;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex-direction: column;
+        gap: 16px;
+        color: var(--text-muted);
+    }
+
+    .form-section-title {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .section-note {
+        font-size: 12px;
+        color: var(--text-dim);
+        margin-top: -8px;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .three-col {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        position: relative;
+        min-width: 0;
+    }
+
+    .field-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .required {
+        color: #f87171;
+    }
+
+    .textarea {
+        resize: vertical;
+        min-height: 90px;
+        line-height: 1.5;
+    }
+
+    /* Sector cascade accordions */
+    .filter-accordion {
+        position: relative;
+        background: transparent;
+    }
+    .filter-accordion.disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    .accordion-summary {
+        padding: 9px 14px;
+        height: 38px;
+        font-size: 14px;
+        color: var(--text);
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition:
+            border-color 0.15s,
+            background 0.15s;
+    }
+    .accordion-summary::after {
+        content: "";
+        width: 12px;
+        height: 12px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+        flex-shrink: 0;
+        transition: transform 0.2s;
+    }
+    .summary-text {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1;
+        min-width: 0;
+        text-align: left;
+    }
+    .filter-accordion[open] .accordion-summary::after {
+        transform: rotate(180deg);
+    }
+    .filter-accordion summary::-webkit-details-marker {
+        display: none;
+    }
+    .accordion-body {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 20;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        max-height: 250px;
+        overflow-y: auto;
+        box-shadow: var(--shadow-raised);
+    }
+    .tall-body {
+        max-height: 300px;
+    }
+
+    .filter-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: color 0.15s;
+    }
+    .filter-check:hover {
+        color: var(--text);
+    }
+    .filter-check.small {
+        font-size: 13px;
+    }
+    .filter-check input[type="radio"] {
+        display: none;
+    }
+    .checkmark {
+        width: 16px;
+        height: 16px;
+        border: 1px solid var(--border-2);
+        border-radius: 4px;
+        flex-shrink: 0;
+        background: rgba(var(--tint-rgb), 0.03);
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .checkmark.radio {
+        border-radius: 50%;
+    }
+    .filter-check input:checked + .checkmark {
+        background: var(--text);
+        border-color: var(--text);
+    }
+    .filter-check input:checked + .checkmark.radio::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: var(--text-contrast);
+        border-radius: 50%;
+        display: block;
+    }
+
+    /* NIF */
+    .nif-row {
+        display: flex;
+        gap: 10px;
+    }
+    .nif-row .input {
+        flex: 1;
+    }
+    .nif-status {
+        font-size: 13px;
+        min-height: 20px;
+        color: var(--text-dim);
+    }
+    .nif-error {
+        color: #f87171;
+    }
+    .nif-loading {
+        color: var(--text-dim);
+        font-style: italic;
+    }
+    .nif-ok {
+        color: #4ade80;
+        font-weight: 600;
+    }
+    .nif-warning {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-dim);
+        padding: 10px 14px;
+        background: rgba(var(--tint-rgb), 0.03);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+
+    /* Form actions */
+    .form-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+    }
+    .actions-row {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+    button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+</style>

@@ -1,0 +1,27 @@
+{
+  "name": "hypermatch",
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "start": "node ./dist/server/entry.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/node": "^10.0.6",
+    "@astrojs/react": "^4.4.2",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "appwrite": "^15.0.0",
+    "astro": "^6.2.2",
+    "node-appwrite": "^14.2.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "dotenv": "^17.4.2"
+  }
+}

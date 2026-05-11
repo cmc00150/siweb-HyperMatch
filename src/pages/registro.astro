@@ -1,0 +1,321 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SESSION_COOKIE } from "../lib/appwrite.server";
+
+if (Astro.cookies.has(SESSION_COOKIE)) {
+    return Astro.redirect("/");
+}
+
+const error = Astro.url.searchParams.get("error");
+const returnTo = Astro.url.searchParams.get("returnTo") ?? "/";
+const prevNombre = Astro.url.searchParams.get("nombre") ?? "";
+const prevEmail = Astro.url.searchParams.get("email") ?? "";
+const prevNif = Astro.url.searchParams.get("nif") ?? "";
+
+const errorMessages: Record<string, string> = {
+    "missing-fields": "Completa todos los campos.",
+    "password-too-short": "La contraseña debe tener al menos 8 caracteres.",
+    "email-taken": "Ya existe una cuenta con ese correo electrónico.",
+    "server-error": "Error del servidor. Inténtalo de nuevo.",
+};
+const errorMsg = error ? (errorMessages[error] ?? "Error desconocido.") : null;
+---
+
+<BaseLayout title="Crear cuenta — HyperMatch">
+    <main class="auth-page">
+        <div class="auth-card volume">
+            <div class="auth-logo">
+                <a href="/">HyperMatch</a>
+                <a href="/" class="home-link">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path
+                            d="M7 1L1 6v7h4V9h4v4h4V6L7 1z"
+                            stroke="currentColor"
+                            stroke-width="1.3"
+                            stroke-linejoin="round"></path>
+                    </svg>
+                    Inicio
+                </a>
+            </div>
+
+            <nav class="auth-tabs">
+                <a
+                    href={`/login${returnTo !== "/" ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`}
+                    class="auth-tab">Iniciar sesión</a
+                >
+                <a href="/registro" class="auth-tab active">Registrarse</a>
+            </nav>
+
+            <h1 class="auth-title">Crea tu cuenta</h1>
+            <p class="auth-sub">Únete a HyperMatch y conecta con proveedores</p>
+
+            {
+                errorMsg && (
+                    <div class="error-banner" role="alert">
+                        {errorMsg}
+                    </div>
+                )
+            }
+
+            <form
+                method="POST"
+                action="/api/auth/registro"
+                class="auth-form"
+                id="registro-form"
+            >
+                <div class="field">
+                    <label class="field-label" for="nombre"
+                        >NOMBRE DE EMPRESA</label
+                    >
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        class="input"
+                        placeholder="Mi Empresa S.L."
+                        required
+                        autocomplete="organization"
+                        value={prevNombre}
+                    />
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="email"
+                        >CORREO ELECTRÓNICO</label
+                    >
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="input"
+                        placeholder="tu@empresa.com"
+                        required
+                        autocomplete="email"
+                        value={prevEmail}
+                    />
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="password">CONTRASEÑA</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="input"
+                        placeholder="Mínimo 8 caracteres"
+                        required
+                        autocomplete="new-password"
+                    />
+                </div>
+
+                <!-- NIF field con simulación de verificación -->
+                <div class="field">
+                    <label class="field-label" for="nif-input"
+                        >NIF DE LA EMPRESA</label
+                    >
+                    <div class="nif-row">
+                        <input
+                            type="text"
+                            id="nif-input"
+                            name="nif"
+                            class="input"
+                            placeholder="B12345678"
+                            autocomplete="off"
+                            required
+                            value={prevNif}
+                        />
+                        <button
+                            type="button"
+                            id="validate-nif-btn"
+                            class="btn btn-outline">Validar</button
+                        >
+                    </div>
+                    <div id="nif-status" class="nif-status" aria-live="polite">
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    id="submit-btn"
+                    class="btn btn-primary auth-submit"
+                    disabled
+                >
+                    Crear cuenta
+                </button>
+            </form>
+        </div>
+    </main>
+</BaseLayout>
+
+<script is:inline>
+    (function () {
+        const nifInput = document.getElementById("nif-input");
+        const validateBtn = document.getElementById("validate-nif-btn");
+        const nifStatus = document.getElementById("nif-status");
+        const submitBtn = document.getElementById("submit-btn");
+
+        // If NIF already has a value (from previous submission), mark as validated
+        if (nifInput && nifInput.value.trim() && submitBtn) {
+            submitBtn.disabled = false;
+        }
+
+        validateBtn.addEventListener("click", function () {
+            const val = nifInput.value.trim();
+            if (!val) {
+                nifStatus.textContent = "Introduce un NIF antes de validar.";
+                nifStatus.className = "nif-status nif-error";
+                return;
+            }
+            nifInput.disabled = true;
+            validateBtn.disabled = true;
+            nifStatus.textContent = "Verificando NIF...";
+            nifStatus.className = "nif-status nif-loading";
+            setTimeout(function () {
+                nifStatus.innerHTML =
+                    '<span class="nif-ok">&#10003; NIF verificado</span>';
+                nifStatus.className = "nif-status";
+                submitBtn.disabled = false;
+            }, 1500);
+        });
+    })();
+</script>
+
+<style>
+    .auth-page {
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+    }
+
+    .auth-card {
+        width: 100%;
+        border-radius: 30px;
+        max-width: 420px;
+        padding: 36px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .auth-logo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .auth-logo a:first-child {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+    .home-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        color: var(--text-dim);
+        transition: color 0.15s;
+    }
+    .home-link:hover {
+        color: var(--text-muted);
+    }
+
+    .auth-tabs {
+        display: flex;
+        gap: 4px;
+        background: rgba(var(--tint-rgb), 0.04);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 4px;
+    }
+    .auth-tab {
+        flex: 1;
+        text-align: center;
+        padding: 8px 16px;
+        border-radius: var(--radius-full);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+    .auth-tab:hover {
+        color: var(--text);
+    }
+    .auth-tab.active {
+        background: var(--bg-elevated);
+        color: var(--text);
+    }
+
+    .auth-title {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text);
+    }
+    .auth-sub {
+        font-size: 14px;
+        color: var(--text-dim);
+        margin-top: -12px;
+    }
+
+    .error-banner {
+        padding: 10px 14px;
+        background: rgba(255, 80, 80, 0.1);
+        border: 1px solid rgba(255, 80, 80, 0.25);
+        border-radius: var(--radius-md);
+        font-size: 13px;
+        color: #ff8080;
+    }
+
+    .auth-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .field-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--text-dim);
+    }
+
+    .nif-row {
+        display: flex;
+        gap: 10px;
+    }
+    .nif-row .input {
+        flex: 1;
+    }
+    .nif-status {
+        font-size: 13px;
+        min-height: 20px;
+        color: var(--text-dim);
+    }
+    .nif-error {
+        color: #f87171;
+    }
+    .nif-loading {
+        color: var(--text-dim);
+        font-style: italic;
+    }
+    .nif-ok {
+        color: #4ade80;
+        font-weight: 600;
+    }
+
+    .auth-submit {
+        width: 100%;
+        margin-top: 4px;
+    }
+    button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+</style>

@@ -1,0 +1,50 @@
+---
+import UserRegistered from "../UserRegistered.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+import type { Usuario } from "../../lib/appwrite.server";
+
+interface Props {
+  user?: Usuario | null;
+}
+const { user } = Astro.props;
+---
+
+<div class="header-actions desktop-only">
+  {
+    user ? (
+      <UserRegistered user={user} />
+    ) : (
+      <>
+        <ThemeToggle variant="inline" />
+        <a href="/precios" class="nav-link">
+          Precios
+        </a>
+        <a href="/login" class="btn btn-primary">
+          Iniciar sesión
+        </a>
+      </>
+    )
+  }
+</div>
+
+<style>
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .nav-link {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    padding: 7px 12px;
+    border-radius: var(--radius-md);
+    transition: all 0.15s;
+  }
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--bg-surface);
+  }
+</style>

@@ -1,0 +1,373 @@
+---
+import {
+    createSessionClient,
+    createAdminClient,
+    DATABASE_ID,
+    CHATS_COLL,
+    withTimeout,
+} from "../../lib/appwrite.server";
+import { Query } from "node-appwrite";
+
+const user = Astro.locals.user;
+if (!user) {
+    return Astro.redirect("/login");
+}
+const session = Astro.locals.session!;
+const { databases } = createSessionClient(session);
+
+let chats: any[] = [];
+let chatsError: "missing" | "network" | null = null;
+
+try {
+    const result = await withTimeout(
+        databases.listDocuments(DATABASE_ID, CHATS_COLL, [
+            Query.or([
+                Query.equal("userId", [user.$id]),
+                Query.equal("companyOwnerUserId", [user.$id]),
+            ]),
+            Query.orderDesc("$updatedAt"),
+            Query.limit(50),
+        ]),
+        4000,
+        "perfil.chats.list",
+    );
+    chats = result.documents;
+} catch (e: any) {
+    if (e?.code === 404 || e?.type === "collection_not_found") {
+        chatsError = "missing";
+    } else {
+        chatsError = "network";
+        console.error("[ChatsIsland] Error fetching chats:", e?.message ?? e);
+    }
+}
+
+function timeAgo(dateStr: string) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "Ahora";
+    if (mins < 60) return `${mins}m`;
+    const h = Math.floor(mins / 60);
+    if (h < 24) return `${h}h`;
+    return `${Math.floor(h / 24)}d`;
+}
+
+function getPeer(chat: any) {
+    const isBuyer = chat.userId === user!.$id;
+    if (isBuyer) {
+        const empresa = chat.companyOwner ?? {};
+        return {
+            name: empresa.name ?? "Empresa",
+            avatar: empresa.logo ?? null,
+        };
+    }
+    return { name: buyerNames[chat.userId] ?? "Usuario", avatar: null };
+}
+
+function lastMessageText(chat: any): string {
+    const lm = chat.lastMessage;
+    if (!lm) return "";
+    return typeof lm === "string" ? "" : (lm.content ?? "");
+}
+
+// Nombres de compradores resueltos via admin Users API (batch, 1 sola query)
+const buyerNames: Record<string, string> = {};
+const buyerIds = [
+    ...new Set(
+        chats
+            .filter((c) => c.companyOwnerUserId === user.$id)
+            .map((c) => c.userId as string)
+            .filter(Boolean),
+    ),
+];
+if (buyerIds.length > 0) {
+    try {
+        const { users } = createAdminClient();
+        const result = await withTimeout(
+            users.list([Query.equal("$id", buyerIds)]),
+            3000,
+            "chats.users.list",
+        );
+        for (const u of result.users) {
+            buyerNames[u.$id] = u.name || u.email || "Usuario";
+        }
+    } catch (e: any) {
+        console.error("[ChatsIsland] users.list error:", e?.message ?? e);
+    }
+}
+
+// Color de acento del avatar según la inicial (paleta fija)
+const AVATAR_COLORS = [
+    "214 84% 56%", // azul
+    "158 64% 52%", // verde
+    "280 65% 60%", // violeta
+    "32 95% 54%", // naranja
+    "346 84% 61%", // rosa
+    "192 80% 46%", // cian
+];
+function avatarHue(name: string): string {
+    const idx = (name.charCodeAt(0) ?? 0) % AVATAR_COLORS.length;
+    return AVATAR_COLORS[idx];
+}
+---
+
+{
+    chatsError === "network" && (
+        <div class="island-error">
+            No pudimos cargar tus conversaciones. Inténtalo de nuevo.
+        </div>
+    )
+}
+
+<div class="sidebar-head">
+    <span class="sidebar-title">Mensajes</span>
+    {chats.length > 0 && <span class="sidebar-count">{chats.length}</span>}
+</div>
+
+{
+    chats.length === 0 && !chatsError ? (
+        <div class="empty-state">
+            <svg
+                width="32"
+                height="32"
+                viewBox="0 0 32 32"
+                fill="none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M4 5h24a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H10l-7 6V7a2 2 0 0 1 2-2z"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    stroke-linejoin="round"
+                />
+            </svg>
+            <p>Sin conversaciones todavía</p>
+            <a href="/empresas" class="cta-link">
+                Explorar empresas →
+            </a>
+        </div>
+    ) : (
+        <ul class="chat-list">
+            {chats.map((chat) => {
+                const peer = getPeer(chat);
+                const isPending = chat.status === "pending";
+                const preview = lastMessageText(chat);
+                const hue = avatarHue(peer.name);
+                return (
+                    <li>
+                        <a
+                            href={`/perfil/chats/${chat.$id}`}
+                            class={`chat-item${isPending ? " is-pending" : ""}`}
+                        >
+                            <div class="avatar" style={`--avatar-hue: ${hue}`}>
+                                {peer.avatar ? (
+                                    <img src={peer.avatar} alt={peer.name} />
+                                ) : (
+                                    <span>
+                                        {peer.name.slice(0, 2).toUpperCase()}
+                                    </span>
+                                )}
+                                {isPending && (
+                                    <span
+                                        class="avatar-dot"
+                                        aria-label="Pendiente"
+                                    />
+                                )}
+                            </div>
+
+                            <div class="chat-body">
+                                <div class="chat-top">
+                                    <span class="chat-name">{peer.name}</span>
+                                    <span class="chat-time">
+                                        {timeAgo(chat.$updatedAt)}
+                                    </span>
+                                </div>
+                                <p class="chat-preview">
+                                    {isPending
+                                        ? "Esperando respuesta…"
+                                        : preview || "Sin mensajes aún"}
+                                </p>
+                            </div>
+                        </a>
+                    </li>
+                );
+            })}
+        </ul>
+    )
+}
+
+<style>
+    /* ── Cabecera ───────────────────────────────────────────── */
+    .sidebar-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 16px 16px 12px;
+        border-bottom: 1px solid var(--border);
+    }
+    .sidebar-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        flex: 1;
+    }
+    .sidebar-count {
+        font-size: 11px;
+        font-weight: 600;
+        background: rgba(var(--tint-rgb), 0.08);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 2px 8px;
+        color: var(--text-muted);
+        line-height: 1.6;
+    }
+
+    /* ── Error ──────────────────────────────────────────────── */
+    .island-error {
+        margin: 12px;
+        padding: 10px 14px;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: var(--radius-lg);
+        font-size: 13px;
+        color: var(--danger);
+    }
+
+    /* ── Empty state ────────────────────────────────────────── */
+    .empty-state {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--text-dim);
+        font-size: 13px;
+    }
+    .empty-state svg {
+        color: var(--border-2);
+    }
+    .cta-link {
+        font-size: 13px;
+        color: var(--text-muted);
+        text-decoration: none;
+        transition: color 0.15s;
+    }
+    .cta-link:hover {
+        color: var(--text);
+    }
+
+    /* ── Lista ──────────────────────────────────────────────── */
+    .chat-list {
+        list-style: none;
+        overflow-y: auto;
+        flex: 1;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .chat-list::-webkit-scrollbar {
+        width: 4px;
+    }
+    .chat-list::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: var(--radius-full);
+    }
+
+    /* ── Item ───────────────────────────────────────────────── */
+    .chat-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: var(--radius-lg);
+        text-decoration: none;
+        transition:
+            background 0.15s,
+            border-color 0.15s;
+    }
+    .chat-item:hover {
+        background: rgba(var(--tint-rgb), 0.05);
+        border-color: var(--border);
+    }
+    .chat-item.is-pending {
+        background: rgba(var(--tint-rgb), 0.03);
+    }
+    .chat-item.is-pending:hover {
+        background: rgba(var(--tint-rgb), 0.06);
+    }
+
+    /* ── Avatar ─────────────────────────────────────────────── */
+    .avatar {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        border-radius: var(--radius-full);
+        background: hsl(var(--avatar-hue) / 0.18);
+        border: 1.5px solid hsl(var(--avatar-hue) / 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: hsl(var(--avatar-hue));
+        flex-shrink: 0;
+        overflow: visible;
+    }
+    .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: var(--radius-full);
+    }
+    .avatar-dot {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 10px;
+        height: 10px;
+        background: hsl(32 95% 54%);
+        border: 2px solid var(--bg-raised);
+        border-radius: var(--radius-full);
+    }
+
+    /* ── Texto ──────────────────────────────────────────────── */
+    .chat-body {
+        flex: 1;
+        min-width: 0;
+    }
+    .chat-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 6px;
+        margin-bottom: 3px;
+    }
+    .chat-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .chat-time {
+        font-size: 10px;
+        color: var(--text-dim);
+        flex-shrink: 0;
+    }
+    .chat-preview {
+        font-size: 12px;
+        color: var(--text-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.4;
+    }
+    .is-pending .chat-preview {
+        color: hsl(32 95% 54% / 0.8);
+        font-style: italic;
+    }
+</style>

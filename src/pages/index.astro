@@ -1,0 +1,341 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Footer from "../components/Footer.astro";
+import HeaderBase from "../components/Header/HeaderBase.astro";
+
+const trending = [
+    "Fabricación metálica",
+    "Logística y transporte",
+    "Componentes electrónicos",
+    "Textil y confección",
+    "Química industrial",
+];
+
+import {
+    PUBLIC_APPWRITE_ENDPOINT,
+    PUBLIC_APPWRITE_PROJECT_ID,
+} from "astro:env/client";
+const appwriteUrl = PUBLIC_APPWRITE_ENDPOINT;
+const projectId = PUBLIC_APPWRITE_PROJECT_ID;
+---
+
+<BaseLayout title="HyperMatch — Conecta startups con proveedores industriales">
+    <HeaderBase isInHome={true} />
+
+    <main class="hero">
+        <div class="hero-content">
+            <div class="server-error-banner" role="alert">
+                <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    class="server-error-icon"
+                >
+                    <path
+                        d="M12 8V12M12 16H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"></path>
+                </svg>
+                <span> Servidor inoperativo, vuelva en unos instantes </span>
+            </div>
+
+            <h1 class="hero-heading">
+                Conecta con tus <br />proveedores perfectos
+            </h1>
+            <p class="hero-sub">
+                El directorio B2B que une startups con fabricantes y
+                distribuidores<br />
+                verificados en toda España.
+            </p>
+
+            <form
+                action="/empresas"
+                method="get"
+                class="search-form"
+                role="search"
+            >
+                <div class="search-wrapper">
+                    <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        class="search-icon"
+                    >
+                        <circle
+                            cx="9"
+                            cy="9"
+                            r="6.5"
+                            stroke="currentColor"
+                            stroke-width="1.6"></circle>
+                        <path
+                            d="M14 14l3.5 3.5"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"></path>
+                    </svg>
+                    <input
+                        type="text"
+                        name="q"
+                        placeholder="Buscar por sector, categoría, consulta, idea…"
+                        class="search-input"
+                        aria-label="Buscar proveedores"
+                        autofocus
+                    />
+                    <button type="submit" class="search-btn btn btn-primary"
+                        >Buscar</button
+                    >
+                </div>
+            </form>
+
+            <div class="trending-row">
+                <span class="trending-label">TRENDING:</span>
+                <div class="trending-tags">
+                    {
+                        trending.map((tag) => (
+                            <a
+                                href={`/empresas?q=${encodeURIComponent(tag)}`}
+                                class="trending-tag"
+                                data-nav-level="1"
+                                data-nav-label="Resultados"
+                                data-nav-href="/empresas"
+                            >
+                                {tag}
+                            </a>
+                        ))
+                    }
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <Footer />
+</BaseLayout>
+
+<script is:inline>
+    // Home page search form: set nav-stack to "Resultados" on submit
+    var heroForm = document.querySelector('.hero .search-form');
+    if (heroForm) {
+        heroForm.addEventListener('submit', function () {
+            try {
+                localStorage.setItem('nav-stack', JSON.stringify([
+                    { label: 'Inicio', href: '/' },
+                    { label: 'Resultados', href: '/empresas' }
+                ]));
+            } catch (e) {}
+        });
+    }
+</script>
+
+<script define:vars={{ appwriteUrl, projectId }}>
+    // Este script se ejecuta directamente en el navegador del usuario
+    async function checkServerStatus() {
+        try {
+            // Hacemos el fetch en segundo plano sin bloquear la carga de la página
+            const response = await fetch(`${appwriteUrl}/health`, {
+                method: "GET",
+                signal: AbortSignal.timeout(3000),
+                headers: {
+                    "X-Appwrite-Project": projectId,
+                },
+            });
+
+            if (response.status >= 500) {
+                document.querySelector(
+                    ".server-error-banner",
+                ).style.visibility = "visible";
+            }
+        } catch (error) {
+            document.querySelector(".server-error-banner").style.visibility =
+                "visible";
+        }
+    }
+
+    checkServerStatus();
+</script>
+
+<style>
+    :global(body) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .server-error-banner {
+        visibility: hidden;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        max-width: 600px;
+        padding: 16px;
+        background-color: rgba(
+            220,
+            38,
+            38,
+            0.08
+        ); /* Fondo rojo sutil translúcido */
+        border: 1px solid rgba(220, 38, 38, 0.4); /* Borde rojo */
+        border-radius: 12px; /* Mismo redondeo que en la imagen */
+        color: #f87171; /* Texto rojo/rosado claro */
+        font-size: 14px;
+        text-align: left;
+        margin-bottom: -10px; /* Ajuste fino para no separar demasiado el H1 */
+    }
+
+    .server-error-icon {
+        flex-shrink: 0;
+        color: #ef4444;
+    }
+
+    .hero {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 80px 28px 100px;
+    }
+
+    .hero-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        max-width: 700px;
+        width: 100%;
+        gap: 28px;
+    }
+
+    .hero-heading {
+        font-size: clamp(3rem, 8vw, 5.5rem);
+        font-weight: 700;
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+        color: var(--text);
+    }
+
+    .hero-sub {
+        font-size: 16px;
+        color: var(--text-muted);
+        line-height: 1.6;
+        max-width: 480px;
+    }
+
+    .search-form {
+        width: 100%;
+        max-width: 600px;
+    }
+
+    .search-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--bg-input);
+        border: 1px solid rgba(var(--border), 0.12);
+        border-radius: var(--radius-full);
+        padding: 12px 12px 12px 20px;
+        transition:
+            border-color 0.15s,
+            background 0.15s,
+            box-shadow 0.2s;
+    }
+    .search-wrapper:focus-within {
+        border-color: rgba(var(--border), 0.28);
+        background: var(--bg-input-hover);
+        box-shadow: 0 0 0 4px hsla(var(--tint) 10% / 0.04);
+    }
+
+    .search-icon {
+        color: var(--text-dim);
+        flex-shrink: 0;
+    }
+
+    .search-input {
+        flex: 1;
+        border: none;
+        background: none;
+        font-size: 16px;
+        color: var(--text);
+        min-width: 0;
+    }
+    .search-input::placeholder {
+        color: var(--text-dim);
+    }
+
+    .search-btn {
+        flex-shrink: 0;
+        padding: 9px 22px;
+    }
+
+    .trending-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .trending-label {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--text-dim);
+    }
+
+    .trending-tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .trending-tag {
+        padding: 6px 14px;
+        background: rgba(var(--tint-rgb), 0.055);
+        border: 1px solid rgba(var(--tint-rgb), 0.09);
+        border-radius: var(--radius-full);
+        font-size: 13px;
+        color: var(--text-muted);
+        transition: all 0.15s;
+        cursor: pointer;
+    }
+    .trending-tag:hover {
+        background: rgba(var(--tint-rgb), 0.1);
+        color: var(--text);
+        border-color: rgba(var(--tint-rgb), 0.16);
+    }
+
+    @media (max-width: 768px) {
+        .hero {
+            padding: 48px 16px 72px;
+        }
+        .hero-content {
+            gap: 22px;
+        }
+        .hero-heading br {
+            display: none;
+        }
+        .hero-sub br {
+            display: none;
+        }
+        .search-wrapper {
+            padding: 8px 8px 8px 16px;
+            gap: 8px;
+        }
+        .search-input {
+            font-size: 16px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .hero {
+            padding: 36px 14px 56px;
+        }
+        .search-btn {
+            padding: 8px 14px;
+            font-size: 13px;
+        }
+    }
+</style>

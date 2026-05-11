@@ -1,0 +1,143 @@
+---
+import CompanyCard from "../CompanyCard.astro";
+import {
+    createSessionClient,
+    DATABASE_ID,
+    EMPRESAS_COLL,
+    withTimeout,
+} from "../../lib/appwrite.server";
+
+const session = Astro.locals.session!;
+const companyId = Astro.locals.companyId;
+
+let company: any = null;
+let fetchError: "missing" | "network" | null = null;
+
+if (companyId) {
+    try {
+        const { databases } = createSessionClient(session);
+        company = await withTimeout(
+            databases.getDocument(DATABASE_ID, EMPRESAS_COLL, companyId),
+            4000,
+            "perfil.empresa",
+        );
+    } catch (e: any) {
+        if (e?.code === 404 || e?.type === "collection_not_found") {
+            fetchError = "missing";
+        } else {
+            console.error(
+                "[MiEmpresaIsland] Error fetching company:",
+                e?.message ?? e,
+            );
+            fetchError = "network";
+        }
+    }
+}
+---
+
+{
+    fetchError === "network" && (
+        <div class="error-banner" style="margin-bottom: 20px;">
+            No pudimos cargar tu empresa ahora mismo. Inténtalo de nuevo en unos
+            segundos.
+        </div>
+    )
+}
+
+{
+    !company && fetchError !== "network" && (
+        <div class="empty-state">
+            <div class="empty-icon">
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                    <rect
+                        x="5"
+                        y="12"
+                        width="30"
+                        height="24"
+                        rx="2"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                    />
+                    <path
+                        d="M13 12V9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                    />
+                    <path
+                        d="M5 20h30"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                    />
+                    <path
+                        d="M16 20v4M24 20v4"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                    />
+                </svg>
+            </div>
+            <p class="empty-title">Aún no tienes empresa registrada</p>
+            <p class="empty-sub">
+                Crea tu empresa para aparecer en el directorio.
+            </p>
+            <a href="/perfil/empresa/nueva" class="btn btn-primary">
+                Registrar empresa
+            </a>
+        </div>
+    )
+}
+
+{
+    company && (
+        <CompanyCard
+            id={company.$id}
+            name={company.name}
+            address={company.poblacion || company.direccion || ""}
+            description={company.descripcion || ""}
+            verified={company.verificado}
+            initials={company.name.slice(0, 2).toUpperCase()}
+        />
+    )
+}
+
+<style>
+    .empty-state {
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 60px 40px;
+        text-align: center;
+    }
+    .empty-icon {
+        color: var(--text-dim);
+        margin-bottom: 4px;
+    }
+    .empty-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+    }
+    .empty-sub {
+        font-size: 13px;
+        color: var(--text-dim);
+        margin-bottom: 4px;
+    }
+
+    .error-banner {
+        padding: 12px 16px;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: var(--radius-lg);
+        font-size: 14px;
+        color: #f87171;
+    }
+
+    .empresa-card {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 24px;
+        max-width: 640px;
+    }
+</style>

@@ -1,0 +1,107 @@
+---
+import Logo from "./Logo.astro";
+import SearchForm from "./SearchForm.astro";
+import DesktopNav from "./DesktopNav.astro";
+import UserActions from "./UserActions.astro";
+import MobileToggle from "./MobileToggle.astro";
+import MobileMenu from "./MobileMenu.astro";
+
+interface Props {
+    isInHome?: boolean;
+    searchQuery?: string;
+}
+const { isInHome = false, searchQuery = "" } = Astro.props;
+const user = Astro.locals.user ?? null;
+---
+
+<header class="site-header glass">
+    <div class="container header-inner">
+        <Logo />
+
+        {isInHome ? <DesktopNav /> : <SearchForm searchQuery={searchQuery} />}
+
+        <UserActions user={user} />
+        <MobileToggle />
+    </div>
+
+    {
+        !isInHome && (
+            <div class="container mobile-search-row mobile-only">
+                <SearchForm searchQuery={searchQuery} className="mobile-bar" />
+            </div>
+        )
+    }
+</header>
+
+<MobileMenu user={user} />
+
+<script is:inline>
+    // Nav-stack: write correct breadcrumb trail to localStorage BEFORE navigation.
+    // Each nav link declares its target level, label, and href via data attributes.
+    // The Breadcrumbs component syncs localStorage AFTER page load from SSR crumbs.
+    document.addEventListener("click", function (e) {
+        var link = e.target.closest("a[data-nav-level]");
+        if (!link) return;
+
+        var level = parseInt(link.dataset.navLevel || "1", 10);
+        var navLabel = link.dataset.navLabel || "Resultados";
+        var navHref = link.dataset.navHref || link.getAttribute("href") || "/";
+
+        var stack;
+        try {
+            stack = JSON.parse(localStorage.getItem("nav-stack") || "null");
+        } catch (ex) {
+            stack = null;
+        }
+        if (!stack || !Array.isArray(stack) || stack.length === 0) {
+            stack = [{ label: "Inicio", href: "/" }];
+        }
+
+        if (level === 0) {
+            // Home: reset everything
+            stack = [{ label: "Inicio", href: "/" }];
+        } else if (level === 1) {
+            // New top-level context: overwrite position 1
+            stack = [stack[0], { label: navLabel, href: navHref }];
+        } else if (level === 2) {
+            // Sub-page: keep context (position 1) and push position 2
+            if (stack.length < 2) {
+                stack = [stack[0], { label: "Resultados", href: "/empresas" }];
+            }
+            stack = [stack[0], stack[1], { label: navLabel, href: navHref }];
+        }
+
+        try {
+            localStorage.setItem("nav-stack", JSON.stringify(stack));
+        } catch (ex) {}
+    });
+</script>
+
+<style>
+    .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 60px;
+        gap: 24px;
+    }
+
+    .mobile-search-row {
+        padding-bottom: 10px;
+        padding-top: 2px;
+    }
+
+    @media (max-width: 768px) {
+        .header-inner {
+            height: 56px;
+            gap: 12px;
+        }
+    }
+</style>
