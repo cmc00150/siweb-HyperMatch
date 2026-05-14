@@ -151,7 +151,10 @@ if (from) {
         pubCrumbs = [
             { label: "Inicio", href: "/" },
             { label: contextLabel, href: contextHref },
-            { label: "Resultados", href: `/publicaciones?from=${encodeURIComponent(from)}` },
+            {
+                label: "Resultados",
+                href: `/publicaciones?from=${encodeURIComponent(from)}`,
+            },
             { label: pub.title },
         ];
     } else {
@@ -376,8 +379,6 @@ if (from) {
             </div>
         </article>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

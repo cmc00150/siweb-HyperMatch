@@ -6,8 +6,9 @@ import Breadcrumbs from "../components/Breadcrumbs.astro";
 ---
 
 <BaseLayout title="Políticas — HyperMatch">
-    <HeaderBase />
-    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Políticas" }]} />
+    <Breadcrumbs
+        crumbs={[{ label: "Inicio", href: "/" }, { label: "Políticas" }]}
+    />
 
     <main class="static-page container">
         <header class="page-header">
@@ -15,7 +16,7 @@ import Breadcrumbs from "../components/Breadcrumbs.astro";
             <p>Última actualización: 1 de mayo de 2026</p>
         </header>
 
-        <nav class="policies-nav ">
+        <nav class="policies-nav">
             <a href="#privacidad">Privacidad (RGPD)</a>
             <a href="#cookies">Cookies</a>
             <a href="#aviso-legal">Aviso Legal</a>
@@ -72,8 +73,6 @@ import Breadcrumbs from "../components/Breadcrumbs.astro";
             </p>
         </section>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

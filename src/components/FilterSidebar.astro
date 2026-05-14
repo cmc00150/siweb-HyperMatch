@@ -51,7 +51,7 @@ const taxLabel = activeActividad
 
 <div class="drawer-backdrop" id="filters-backdrop" aria-hidden="true"></div>
 
-<aside class="filter-sidebar" id="filter-sidebar" aria-label="Filtros">
+<section class="filter-sidebar" id="filter-sidebar" aria-label="Filtros">
     <div class="filter-header" style="justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 8px;">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -332,7 +332,9 @@ const taxLabel = activeActividad
         </div>
 
         <div class="filter-group">
-            <label class="filter-label" for="zona-entrega">Zona de entrega</label>
+            <label class="filter-label" for="zona-entrega"
+                >Zona de entrega</label
+            >
             <input
                 type="text"
                 id="zona-entrega"
@@ -355,7 +357,7 @@ const taxLabel = activeActividad
             />
         </div>
     </form>
-</aside>
+</section>
 
 <script is:inline>
     /* --- Pills: toggle selected class + auto-check parent subcategory --- */

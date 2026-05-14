@@ -3,7 +3,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import HeaderBase from "../components/Header/HeaderBase.astro";
 import Footer from "../components/Footer.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
-import CompanyCard from "../components/CompanyCard.astro";
 import FilterSidebar from "../components/FilterSidebar.astro";
 import {
     createPublicClient,
@@ -87,21 +86,17 @@ if (from) {
             { label: "Resultados" },
         ];
     } else {
-        crumbs = [
-            { label: "Inicio", href: "/" },
-            { label: "Resultados" },
-        ];
+        crumbs = [{ label: "Inicio", href: "/" }, { label: "Resultados" }];
     }
 } else {
-    crumbs = [
-        { label: "Inicio", href: "/" },
-        { label: "Resultados" },
-    ];
+    crumbs = [{ label: "Inicio", href: "/" }, { label: "Resultados" }];
 }
 ---
 
-<BaseLayout title={`Resultados${query ? ` para "${query}"` : ""} — HyperMatch`}>
-    <HeaderBase searchQuery={query} />
+<BaseLayout
+    title={`Resultados${query ? ` para "${query}"` : ""} — HyperMatch`}
+    query={query}
+>
     <Breadcrumbs crumbs={crumbs} />
 
     <main class="results-page container">
@@ -166,8 +161,6 @@ if (from) {
             </EmpresasListIsland>
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

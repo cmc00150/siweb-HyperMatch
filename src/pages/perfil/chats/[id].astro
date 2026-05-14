@@ -83,8 +83,14 @@ const pageTitle = `Chat con ${peerName} — HyperMatch`;
 ---
 
 <BaseLayout title={pageTitle}>
-    <HeaderBase />
-    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Chats", href: "/perfil/chats" }, { label: "Chat" }]} />
+    <Breadcrumbs
+        crumbs={[
+            { label: "Inicio", href: "/" },
+            { label: "Perfil", href: "/perfil" },
+            { label: "Chats", href: "/perfil/chats" },
+            { label: "Chat" },
+        ]}
+    />
 
     <main class="chat-page container">
         <nav class="profile-tabs">
@@ -128,8 +134,6 @@ const pageTitle = `Chat con ${peerName} — HyperMatch`;
             />
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

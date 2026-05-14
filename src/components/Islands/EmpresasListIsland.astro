@@ -1,8 +1,10 @@
 ---
 import {
     createPublicClient,
+    createSessionClient,
     DATABASE_ID,
     EMPRESAS_COLL,
+    GUARDADOS_COLL,
     withTimeout,
 } from "../../lib/appwrite.server";
 import { Query } from "node-appwrite";
@@ -96,15 +98,43 @@ if (query && companies.length > 0) {
     companies = companies.slice(0, limit);
 }
 
+const user = Astro.locals.user;
+const session = Astro.locals.session;
+
+// --- AÑADIR ESTE BLOQUE NUEVO ---
+// Si hay usuario logueado y hay resultados, cruzamos con la tabla de guardados
+if (user && session && companies.length > 0) {
+    try {
+        const { databases } = createSessionClient(session);
+        const guardadosRes = await withTimeout(
+            databases.listDocuments(DATABASE_ID, GUARDADOS_COLL, [
+                Query.equal("id_usuario", [user.$id]),
+                Query.limit(500),
+            ]),
+            2000,
+            "empresas.guardados.list",
+        );
+        const savedIds = new Set(
+            guardadosRes.documents.map((g: any) => g.id_empresa),
+        );
+
+        companies = companies.map((c: any) => ({
+            ...c,
+            isSaved: savedIds.has(c.$id),
+        }));
+    } catch (e: any) {
+        console.error(
+            "[EmpresasListIsland] Error fetching guardados:",
+            e?.message ?? e,
+        );
+    }
+}
+// --------------------------------
+
 const showVerMas = companies.length >= limit;
 const nextLimitParams = new URLSearchParams(params.toString());
 nextLimitParams.set("limit", String(limit + limit));
 const verMasHref = `/empresas?${nextLimitParams.toString()}`;
-
-// Compute the fromHref for detail links — preserves sector/category context
-const fromHref = from ? `/empresas?${params.toString()}` : '';
-
-const user = Astro.locals.user;
 ---
 
 <div class="results-controls">
@@ -207,12 +237,14 @@ const user = Astro.locals.user;
                 <CompanyCard
                     id={c.$id}
                     name={c.name}
-                    address={c.direccion ?? ""}
-                    description={c.descripcion ?? ""}
-                    verified={c.verificado ?? false}
-                    initials={(c.name as string).slice(0, 2).toUpperCase()}
-                    isLoggedIn={!!user}
-                    fromHref={fromHref}
+                    address={c.direccion ?? c.address ?? ""}
+                    description={c.descripcion ?? c.description ?? ""}
+                    verified={c.verificado ?? c.verified ?? false}
+                    logo={c.logo}
+                    banner={c.banner}
+                    showSave={true}
+                    initialSaved={false}
+                    isLoggedIn={true}
                 />
             ))}
         </div>
@@ -281,6 +313,7 @@ const user = Astro.locals.user;
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         gap: 16px;
+        justify-self: center;
     }
 
     .empty-state {

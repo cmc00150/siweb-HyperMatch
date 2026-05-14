@@ -16,13 +16,9 @@ const user = Astro.locals.user;
 const sectorSlug = slugify(sector.Sector);
 ---
 
-<BaseLayout title={`${sector.Sector} — HyperMatch`}>
-    <HeaderBase isInHome={true} />
+<BaseLayout title={`${sector.Sector} — HyperMatch`} isInHome={true}>
     <Breadcrumbs
-        crumbs={[
-            { label: "Inicio", href: "/" },
-            { label: sector.Sector },
-        ]}
+        crumbs={[{ label: "Inicio", href: "/" }, { label: sector.Sector }]}
     />
 
     <main class="sector-page container">
@@ -94,8 +90,6 @@ const sectorSlug = slugify(sector.Sector);
             }
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

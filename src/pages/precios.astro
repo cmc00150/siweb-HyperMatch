@@ -11,8 +11,6 @@ const isLoggedIn = Astro.cookies.has(SESSION_COOKIE);
     title="Precios — HyperMatch"
     description="Planes de HyperMatch. Gratis para siempre o Premium por 25 €/mes."
 >
-    <HeaderBase />
-
     <main class="pricing-page container">
         <div class="pricing-hero">
             <h1 class="pricing-title">Planes simples y transparentes</h1>
@@ -518,8 +516,6 @@ const isLoggedIn = Astro.cookies.has(SESSION_COOKIE);
             </div>
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <script is:inline>

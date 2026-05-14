@@ -95,7 +95,8 @@ if (companyId) {
             address={company.poblacion || company.direccion || ""}
             description={company.descripcion || ""}
             verified={company.verificado}
-            initials={company.name.slice(0, 2).toUpperCase()}
+            logo={company.logo}
+            banner={company.banner}
         />
     )
 }

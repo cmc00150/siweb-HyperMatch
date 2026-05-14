@@ -72,7 +72,10 @@ if (from) {
         empCrumbs = [
             { label: "Inicio", href: "/" },
             { label: contextLabel, href: contextHref },
-            { label: "Resultados", href: `/empresas?from=${encodeURIComponent(from)}` },
+            {
+                label: "Resultados",
+                href: `/empresas?from=${encodeURIComponent(from)}`,
+            },
             { label: company.name },
         ];
     } else {
@@ -90,11 +93,8 @@ if (from) {
     ];
 }
 
-// phone y email SOLO viajan al cliente si el usuario está registrado
-const securePhone = user ? company.phone : null;
-const secureEmail = user ? company.email : null;
-const hasPhone = Boolean(company.phone);
-const hasEmail = Boolean(company.email);
+const hasPhone = company.phone && company.phone.trim() !== "";
+const hasEmail = company.email && company.email.trim() !== "";
 
 const reviews = Array.isArray(company.reviews) ? company.reviews : [];
 const imagenes: string[] = Array.isArray(company.imagenes)
@@ -112,7 +112,6 @@ const galeria = company.banner
 ---
 
 <BaseLayout title={`${company.name} — HyperMatch`}>
-    <HeaderBase />
     <Breadcrumbs crumbs={empCrumbs} />
 
     <main class="detail-page container">
@@ -120,16 +119,14 @@ const galeria = company.banner
         {
             galeria.length > 0 && (
                 <div class="galeria-wrap">
-                    <div class="galeria" id="galeria">
-                        {galeria.map((img: string, i: number) => (
-                            <img
-                                src={img}
-                                alt={`${company.name} — imagen ${i + 1}`}
-                                class={`galeria-img${i === 0 ? " active" : ""}`}
-                                data-index={i}
-                            />
-                        ))}
-                    </div>
+                    {galeria.map((img: string, i: number) => (
+                        <img
+                            src={img}
+                            alt={`${company.name} — imagen ${i + 1}`}
+                            class={`galeria-img${i === 0 ? " active" : ""}`}
+                            data-index={i}
+                        />
+                    ))}
                     {galeria.length > 1 && (
                         <>
                             <button
@@ -188,42 +185,6 @@ const galeria = company.banner
         }
 
         <div class="detail-header" style="position: relative;">
-            <button
-                class={`save-emp-btn ${saved ? "is-saved" : ""}`}
-                data-empresa-id={company.$id}
-                data-auth={isLoggedIn ? "true" : "false"}
-                title={saved ? "Quitar de guardados" : "Guardar empresa"}
-                aria-label={saved ? "Quitar de guardados" : "Guardar empresa"}
-                aria-pressed={String(saved)}
-            >
-                <svg
-                    class="icon-empty"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                >
-                    <path
-                        d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
-                        stroke="currentColor"
-                        stroke-width="1.4"
-                        stroke-linejoin="round"></path>
-                </svg>
-                <svg
-                    class="icon-filled"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                >
-                    <path
-                        d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
-                        stroke="currentColor"
-                        stroke-width="1.4"
-                        stroke-linejoin="round"
-                        fill="currentColor"></path>
-                </svg>
-            </button>
             <div class="company-identity">
                 <div class="company-avatar">
                     {
@@ -298,126 +259,44 @@ const galeria = company.banner
                     </svg>
                     Contactar
                 </a>
-
-                {
-                    (hasPhone || hasEmail) && (
-                        <div class="contact-details">
-                            {hasPhone &&
-                                (user ? (
-                                    <a
-                                        href={`tel:${securePhone}`}
-                                        class="contact-item"
-                                    >
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 14 14"
-                                            fill="none"
-                                        >
-                                            <path
-                                                d="M2 2.5a1 1 0 0 1 1-.5h2l1 3-1.5 1a8 8 0 0 0 3.5 3.5l1-1.5 3 1v2a1 1 0 0 1-1 1C5.5 12 2 8.5 2 4.5a1 1 0 0 1 0-.5l.5-1.5z"
-                                                stroke="currentColor"
-                                                stroke-width="1.3"
-                                                stroke-linejoin="round"
-                                            />
-                                        </svg>
-                                        {securePhone}
-                                    </a>
-                                ) : (
-                                    <a
-                                        href={`/login?returnTo=${encodeURIComponent(`/empresa/${company.$id}`)}`}
-                                        class="contact-item contact-locked"
-                                        title="Inicia sesión para ver el teléfono"
-                                    >
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 14 14"
-                                            fill="none"
-                                        >
-                                            <rect
-                                                x="3"
-                                                y="6"
-                                                width="8"
-                                                height="6"
-                                                rx="1"
-                                                stroke="currentColor"
-                                                stroke-width="1.3"
-                                            />
-                                            <path
-                                                d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
-                                                stroke="currentColor"
-                                                stroke-width="1.3"
-                                            />
-                                        </svg>
-                                        <span>
-                                            Regístrate para ver teléfono
-                                        </span>
-                                    </a>
-                                ))}
-
-                            {hasEmail &&
-                                (user ? (
-                                    <a
-                                        href={`mailto:${secureEmail}`}
-                                        class="contact-item"
-                                    >
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 14 14"
-                                            fill="none"
-                                        >
-                                            <rect
-                                                x="1"
-                                                y="3"
-                                                width="12"
-                                                height="8"
-                                                rx="1"
-                                                stroke="currentColor"
-                                                stroke-width="1.3"
-                                            />
-                                            <path
-                                                d="M1 4l6 4.5L13 4"
-                                                stroke="currentColor"
-                                                stroke-width="1.3"
-                                            />
-                                        </svg>
-                                        {secureEmail}
-                                    </a>
-                                ) : (
-                                    <a
-                                        href={`/login?returnTo=${encodeURIComponent(`/empresa/${company.$id}`)}`}
-                                        class="contact-item contact-locked"
-                                        title="Inicia sesión para ver el email"
-                                    >
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 14 14"
-                                            fill="none"
-                                        >
-                                            <rect
-                                                x="3"
-                                                y="6"
-                                                width="8"
-                                                height="6"
-                                                rx="1"
-                                                stroke="currentColor"
-                                                stroke-width="1.3"
-                                            />
-                                            <path
-                                                d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
-                                                stroke="currentColor"
-                                                stroke-width="1.3"
-                                            />
-                                        </svg>
-                                        <span>Regístrate para ver email</span>
-                                    </a>
-                                ))}
-                        </div>
-                    )
-                }
+                <button
+                    class={`save-emp-btn btn ${saved ? "is-saved" : ""}`}
+                    data-empresa-id={company.$id}
+                    data-auth={isLoggedIn ? "true" : "false"}
+                    title={saved ? "Quitar de guardados" : "Guardar empresa"}
+                    aria-label={saved
+                        ? "Quitar de guardados"
+                        : "Guardar empresa"}
+                    aria-pressed={String(saved)}
+                >
+                    <svg
+                        class="icon-empty"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                    >
+                        <path
+                            d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
+                            stroke="currentColor"
+                            stroke-width="1.4"
+                            stroke-linejoin="round"></path>
+                    </svg>
+                    <svg
+                        class="icon-filled"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                    >
+                        <path
+                            d="M3 2h10a.5.5 0 0 1 .5.5V14L8 11.5 2.5 14V2.5A.5.5 0 0 1 3 2z"
+                            stroke="currentColor"
+                            stroke-width="1.4"
+                            stroke-linejoin="round"
+                            fill="currentColor"></path>
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -439,6 +318,124 @@ const galeria = company.banner
                         </div>
                     )
                 }
+                <div class="meta-item">
+                    <span class="meta-label">Contacto adicional</span>
+                    {
+                        hasPhone &&
+                            (user ? (
+                                <a
+                                    href={`tel:${company.phone}`}
+                                    class="contact-item meta-value"
+                                >
+                                    <svg
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 14 14"
+                                        fill="none"
+                                    >
+                                        <path
+                                            d="M2 2.5a1 1 0 0 1 1-.5h2l1 3-1.5 1a8 8 0 0 0 3.5 3.5l1-1.5 3 1v2a1 1 0 0 1-1 1C5.5 12 2 8.5 2 4.5a1 1 0 0 1 0-.5l.5-1.5z"
+                                            stroke="currentColor"
+                                            stroke-width="1.3"
+                                            stroke-linejoin="round"
+                                        />
+                                    </svg>
+                                    {company.phone}
+                                </a>
+                            ) : (
+                                <a
+                                    href={`/login?returnTo=${encodeURIComponent(`/empresa/${company.$id}`)}`}
+                                    class="contact-item contact-locked"
+                                    title="Inicia sesión para ver el teléfono"
+                                >
+                                    <svg
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 14 14"
+                                        fill="none"
+                                    >
+                                        <rect
+                                            x="3"
+                                            y="6"
+                                            width="8"
+                                            height="6"
+                                            rx="1"
+                                            stroke="currentColor"
+                                            stroke-width="1.3"
+                                        />
+                                        <path
+                                            d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
+                                            stroke="currentColor"
+                                            stroke-width="1.3"
+                                        />
+                                    </svg>
+                                    <span>Regístrate para ver teléfono</span>
+                                </a>
+                            ))
+                    }
+
+                    {
+                        hasEmail &&
+                            (user ? (
+                                <a
+                                    href={`mailto:${company.email}`}
+                                    class="contact-item meta-value"
+                                >
+                                    <svg
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 14 14"
+                                        fill="none"
+                                    >
+                                        <rect
+                                            x="1"
+                                            y="3"
+                                            width="12"
+                                            height="8"
+                                            rx="1"
+                                            stroke="currentColor"
+                                            stroke-width="1.3"
+                                        />
+                                        <path
+                                            d="M1 4l6 4.5L13 4"
+                                            stroke="currentColor"
+                                            stroke-width="1.3"
+                                        />
+                                    </svg>
+                                    {company.email}
+                                </a>
+                            ) : (
+                                <a
+                                    href={`/login?returnTo=${encodeURIComponent(`/empresa/${company.$id}`)}`}
+                                    class="contact-item contact-locked"
+                                    title="Inicia sesión para ver el email"
+                                >
+                                    <svg
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 14 14"
+                                        fill="none"
+                                    >
+                                        <rect
+                                            x="3"
+                                            y="6"
+                                            width="8"
+                                            height="6"
+                                            rx="1"
+                                            stroke="currentColor"
+                                            stroke-width="1.3"
+                                        />
+                                        <path
+                                            d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
+                                            stroke="currentColor"
+                                            stroke-width="1.3"
+                                        />
+                                    </svg>
+                                    <span>Regístrate para ver email</span>
+                                </a>
+                            ))
+                    }
+                </div>
             </div>
 
             {
@@ -549,8 +546,6 @@ const galeria = company.banner
             )
         }
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <script is:inline>
@@ -583,6 +578,9 @@ const galeria = company.banner
 </script>
 
 <style>
+    .contact-container {
+    }
+
     .detail-page {
         padding-top: 24px;
         padding-bottom: 60px;
@@ -598,13 +596,9 @@ const galeria = company.banner
         border-radius: var(--radius-lg);
         overflow: hidden;
         max-height: 380px;
+        aspect-ratio: 16/9;
         background: rgba(var(--tint-rgb), 0.03);
         border: 1px solid var(--border);
-    }
-    .galeria {
-        position: relative;
-        width: 100%;
-        height: 380px;
     }
     .galeria-img {
         position: absolute;
@@ -674,8 +668,8 @@ const galeria = company.banner
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
+        height: min-content;
         gap: 24px;
-        flex-wrap: wrap;
     }
 
     .company-identity {
@@ -685,26 +679,21 @@ const galeria = company.banner
     }
 
     .save-emp-btn {
-        position: absolute;
-        top: -60px;
-        right: 0;
-        z-index: 2;
-        width: 36px;
-        height: 36px;
+        width: 100%;
         border-radius: var(--radius-full);
-        background: rgba(0, 0, 0, 0.5);
+        background: hsl(var(--tint) 10%);
         border: 1px solid var(--border);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: var(--text-muted);
+
         cursor: pointer;
         transition:
             background 0.15s,
             color 0.15s;
     }
     .save-emp-btn:hover {
-        background: rgba(0, 0, 0, 0.75);
+        background: hsla(var(--tin), 0.75);
         color: var(--text);
     }
     .save-emp-btn.is-saved {
@@ -767,6 +756,7 @@ const galeria = company.banner
         flex-direction: column;
         align-items: flex-end;
         gap: 10px;
+        align-self: stretch;
     }
 
     .contact-details {
@@ -794,7 +784,7 @@ const galeria = company.banner
     /* Meta */
     .meta-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 16px;
         padding: 20px;
         background: rgba(var(--tint-rgb), 0.03);

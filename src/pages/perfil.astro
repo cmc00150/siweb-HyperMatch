@@ -11,16 +11,21 @@ const user = Astro.locals.user;
 if (!user) return Astro.redirect("/login");
 
 const client = new Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID);
-const miAvatarUrl = new Avatars(client).getInitials(user.name || "User", 200, 200).href;
+const miAvatarUrl = new Avatars(client).getInitials(
+    user.name || "User",
+    200,
+    200,
+).href;
 
 const temaPref = user.prefs?.tema;
 const initialTheme: "light" | "dark" | null =
-  temaPref === "light" || temaPref === "dark" ? temaPref : null;
+    temaPref === "light" || temaPref === "dark" ? temaPref : null;
 ---
 
 <BaseLayout title="Perfil — HyperMatch">
-    <HeaderBase />
-    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil" }]} />
+    <Breadcrumbs
+        crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil" }]}
+    />
 
     <main class="profile-page container">
         <nav class="profile-tabs">
@@ -40,8 +45,6 @@ const initialTheme: "light" | "dark" | null =
         />
     </main>
 
-    <Footer />
-
     <script is:inline>
         (function () {
             var active = document.querySelector(".profile-tabs .ptab.active");
@@ -57,14 +60,6 @@ const initialTheme: "light" | "dark" | null =
 </BaseLayout>
 
 <style is:global>
-    .profile-page {
-        padding-top: 20px;
-        padding-bottom: 60px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
     .profile-tabs {
         display: flex;
         gap: 4px;

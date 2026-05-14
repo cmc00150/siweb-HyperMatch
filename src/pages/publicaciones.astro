@@ -70,16 +70,10 @@ if (from) {
             { label: "Resultados" },
         ];
     } else {
-        pubCrumbs = [
-            { label: "Inicio", href: "/" },
-            { label: "Resultados" },
-        ];
+        pubCrumbs = [{ label: "Inicio", href: "/" }, { label: "Resultados" }];
     }
 } else {
-    pubCrumbs = [
-        { label: "Inicio", href: "/" },
-        { label: "Resultados" },
-    ];
+    pubCrumbs = [{ label: "Inicio", href: "/" }, { label: "Resultados" }];
 }
 
 let rawDocs: any[] = [];
@@ -282,8 +276,7 @@ const activeFilterCount =
 ---
 
 <BaseLayout title="Publicaciones — HyperMatch">
-    <HeaderBase />
-<Breadcrumbs crumbs={pubCrumbs} />
+    <Breadcrumbs crumbs={pubCrumbs} />
 
     <main class="results-page container">
         <FilterSidebar
@@ -424,8 +417,6 @@ const activeFilterCount =
             }
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

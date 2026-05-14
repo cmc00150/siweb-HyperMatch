@@ -16,13 +16,9 @@ const user = Astro.locals.user;
 const catSlug = slugify(categoria.titulo);
 ---
 
-<BaseLayout title={`${categoria.titulo} — HyperMatch`}>
-    <HeaderBase isInHome={true} />
+<BaseLayout title={`${categoria.titulo} — HyperMatch`} isInHome={true}>
     <Breadcrumbs
-        crumbs={[
-            { label: "Inicio", href: "/" },
-            { label: categoria.titulo },
-        ]}
+        crumbs={[{ label: "Inicio", href: "/" }, { label: categoria.titulo }]}
     />
 
     <main class="categoria-page container">
@@ -134,8 +130,6 @@ const catSlug = slugify(categoria.titulo);
             </div>
         </form>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <script>

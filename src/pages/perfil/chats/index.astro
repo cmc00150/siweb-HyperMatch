@@ -110,8 +110,13 @@ const contactError = Astro.url.searchParams.get("error") === "contactar";
 ---
 
 <BaseLayout title="Chats — HyperMatch">
-    <HeaderBase />
-    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Chats" }]} />
+    <Breadcrumbs
+        crumbs={[
+            { label: "Inicio", href: "/" },
+            { label: "Perfil", href: "/perfil" },
+            { label: "Chats" },
+        ]}
+    />
 
     <main class="chats-page container">
         <nav class="profile-tabs">
@@ -169,8 +174,6 @@ const contactError = Astro.url.searchParams.get("error") === "contactar";
             </div>
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

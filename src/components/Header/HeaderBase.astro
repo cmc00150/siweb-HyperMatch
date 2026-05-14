@@ -14,7 +14,7 @@ const { isInHome = false, searchQuery = "" } = Astro.props;
 const user = Astro.locals.user ?? null;
 ---
 
-<header class="site-header glass">
+<header class="site-header">
     <div class="container header-inner">
         <Logo />
 
@@ -83,6 +83,9 @@ const user = Astro.locals.user ?? null;
         top: 0;
         z-index: 100;
         border-bottom: 1px solid var(--border);
+        background-color: transparent;
+        backdrop-filter: blur(10px) brightness(var(--bright-glass));
+        -webkit-backdrop-filter: blur(10px) brightness(var(--bright-glass));
     }
 
     .header-inner {

@@ -140,8 +140,14 @@ if (Astro.request.method === "POST") {
 ---
 
 <BaseLayout title="Editar empresa — HyperMatch">
-    <HeaderBase />
-    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Empresa", href: "/perfil/empresa" }, { label: "Modificar" }]} />
+    <Breadcrumbs
+        crumbs={[
+            { label: "Inicio", href: "/" },
+            { label: "Perfil", href: "/perfil" },
+            { label: "Empresa", href: "/perfil/empresa" },
+            { label: "Modificar" },
+        ]}
+    />
 
     <main class="profile-page container">
         <nav class="profile-tabs">
@@ -205,19 +211,9 @@ if (Astro.request.method === "POST") {
             />
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>
-    .profile-page {
-        padding-top: 20px;
-        padding-bottom: 60px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
     .profile-tabs {
         display: flex;
         gap: 4px;

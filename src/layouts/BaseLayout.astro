@@ -1,14 +1,20 @@
 ---
+import HeaderBase from "../components/Header/HeaderBase.astro";
+import Footer from "../components/Footer.astro";
 import "../styles/global.css";
 
 interface Props {
     title?: string;
     description?: string;
+    isInHome?: boolean;
+    query?: string;
 }
 
 const {
     title = "HyperMatch — Conecta startups con proveedores",
     description = "Directorio B2B que conecta startups con proveedores industriales verificados en España.",
+    isInHome = false,
+    query = undefined,
 } = Astro.props;
 
 // Tema persistido en las prefs del usuario (si está autenticado).
@@ -43,17 +49,6 @@ const userLogged = Astro.locals.user ? "1" : undefined;
             href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
             rel="stylesheet"
         />
-        {
-            /*
-      Anti-FOUC: resuelve el tema de forma síncrona antes de pintar el body.
-      Prioridad: localStorage → prefs del usuario (server) → preferencia del sistema.
-
-      Por qué localStorage primero: si el server aún no ha procesado el último
-      cambio del usuario (POST async en vuelo), priorizar server provoca un
-      flicker que descarta su elección. localStorage refleja la última acción
-      real del usuario en este navegador y siempre gana.
-    */
-        }
         <script is:inline>
             (function () {
                 try {
@@ -88,8 +83,11 @@ const userLogged = Astro.locals.user ? "1" : undefined;
         <title>{title}</title>
     </head>
     <body>
-        <slot />
-
+        <section class="main-wrapper">
+            <HeaderBase isInHome={isInHome} searchQuery={query} />
+            <slot />
+        </section>
+        <Footer />
         {
             /*
       Script único que cubre dos cosas:

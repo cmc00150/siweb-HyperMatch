@@ -140,7 +140,6 @@ if (Astro.request.method === "POST") {
 ---
 
 <BaseLayout title="Registrar empresa — HyperMatch">
-    <HeaderBase />
     <Breadcrumbs
         crumbs={[
             { label: "Inicio", href: "/" },
@@ -183,22 +182,9 @@ if (Astro.request.method === "POST") {
             />
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>
-    .profile-page {
-        padding-top: 20px;
-        padding-bottom: 60px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-        display: flex;
-        width: 100%;
-        align-items: center;
-    }
-
     .form-page {
         padding: 28px 32px;
         display: flex;

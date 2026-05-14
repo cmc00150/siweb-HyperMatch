@@ -3,8 +3,9 @@
 :root {
     /* Tint base (H,S) — usamos hue=0, sat=0% (gris); la luz (L) depende del tema) */
     --tint: 0 0%;
-    --tint-glass: 0% 0% 10% / 0.5; /* --- Fondo base (dark theme) --- */
+    --bright-glass: 0.8;
     --tint-rgb: 0, 0, 0;
+    --tint-glass: 0 0% 10% / 0.8;
     --bg: hsl(var(--tint) 5%); /* #090909 ≈ L:3.5% */
     --bg-halo: hsl(var(--tint) 10%); /* halo blanco */
 
@@ -57,7 +58,8 @@
     /* Para el tema claro invertimos el "tint" (negro como base) */
     --tint-h: 0;
     --tint-s: 0%;
-    --tint-glass: 0% 0% 80% / 0.5;
+    --bright-glass: 1;
+    --tint-glass: 0 0% 88% / 0.8;
     --tint-rgb: 0, 0, 0;
     /* El tint en claro actúa como negro (L:0%), por eso usamos negras translúcidas */
     --bg: hsl(0 0% 90%); /* fondo claro aproximado (equiv. #f6f6f7) */
@@ -131,9 +133,12 @@ body {
         transparent 100%
     );
     color: var(--text);
-
     position: relative;
     overflow-x: hidden;
+}
+
+.main-wrapper {
+    min-height: 100dvh;
 }
 
 body::before {
@@ -201,6 +206,7 @@ img {
     font-size: 14px;
     font-weight: 500;
     line-height: 1;
+    min-height: 36px;
     transition: all 0.15s ease;
     cursor: pointer;
     white-space: nowrap;
@@ -538,4 +544,14 @@ body.drawer-open {
     50% {
         opacity: 0.7;
     }
+}
+
+.profile-page {
+    padding-top: 20px;
+    padding-bottom: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    display: flex;
+    width: 100%;
 }

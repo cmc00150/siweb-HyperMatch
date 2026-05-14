@@ -6,8 +6,9 @@ import Breadcrumbs from "../components/Breadcrumbs.astro";
 ---
 
 <BaseLayout title="Sobre nosotros — HyperMatch">
-    <HeaderBase />
-    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Sobre nosotros" }]} />
+    <Breadcrumbs
+        crumbs={[{ label: "Inicio", href: "/" }, { label: "Sobre nosotros" }]}
+    />
 
     <main class="static-page container">
         <header class="page-header">
@@ -69,8 +70,6 @@ import Breadcrumbs from "../components/Breadcrumbs.astro";
             </div>
         </section>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>

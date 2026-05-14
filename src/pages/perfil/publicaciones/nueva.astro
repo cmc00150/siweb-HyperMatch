@@ -136,7 +136,7 @@ if (Astro.request.method === "POST") {
 ---
 
 <BaseLayout title="Nueva publicación — HyperMatch">
-    <HeaderBase />
+
     <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Publicaciones", href: "/perfil/publicaciones" }, { label: "Nueva publicación" }]} />
 
     <main class="profile-page container">
@@ -292,7 +292,7 @@ if (Astro.request.method === "POST") {
         )}
     </main>
 
-    <Footer />
+
 </BaseLayout>
 
 <script is:inline>
@@ -317,13 +317,6 @@ if (Astro.request.method === "POST") {
 </script>
 
 <style>
-    .profile-page {
-        padding-top: 20px;
-        padding-bottom: 60px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
 
     .profile-tabs {
         display: flex;

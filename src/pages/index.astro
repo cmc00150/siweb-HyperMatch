@@ -19,9 +19,10 @@ const appwriteUrl = PUBLIC_APPWRITE_ENDPOINT;
 const projectId = PUBLIC_APPWRITE_PROJECT_ID;
 ---
 
-<BaseLayout title="HyperMatch — Conecta startups con proveedores industriales">
-    <HeaderBase isInHome={true} />
-
+<BaseLayout
+    title="HyperMatch — Conecta startups con proveedores industriales"
+    isInHome={true}
+>
     <main class="hero">
         <div class="hero-content">
             <div class="server-error-banner" role="alert">
@@ -111,8 +112,6 @@ const projectId = PUBLIC_APPWRITE_PROJECT_ID;
             </div>
         </div>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <script is:inline>

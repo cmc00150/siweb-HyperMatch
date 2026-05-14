@@ -9,8 +9,13 @@ const created = Astro.url.searchParams.get("created") === "1";
 ---
 
 <BaseLayout title="Mi Empresa — HyperMatch">
-    <HeaderBase />
-    <Breadcrumbs crumbs={[{ label: "Inicio", href: "/" }, { label: "Perfil", href: "/perfil" }, { label: "Empresa" }]} />
+    <Breadcrumbs
+        crumbs={[
+            { label: "Inicio", href: "/" },
+            { label: "Perfil", href: "/perfil" },
+            { label: "Empresa" },
+        ]}
+    />
 
     <main class="profile-page container">
         <nav class="profile-tabs">
@@ -69,19 +74,9 @@ const created = Astro.url.searchParams.get("created") === "1";
             </div>
         </MiEmpresaIsland>
     </main>
-
-    <Footer />
 </BaseLayout>
 
 <style>
-    .profile-page {
-        padding-top: 20px;
-        padding-bottom: 60px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
     .profile-tabs {
         display: flex;
         gap: 4px;

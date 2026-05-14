@@ -5,39 +5,36 @@ interface Props {
   address: string;
   description: string;
   verified?: boolean;
-  initials?: string;
+  logo: string;
+  banner: string;
   showSave?: boolean;
   initialSaved?: boolean;
   isLoggedIn?: boolean;
-  fromHref?: string;
 }
 
 const {
   id,
   name,
   address,
+  verified,
   description,
-  verified = false,
-  initials = 'E',
+  logo,
+  banner,
   showSave = false,
   initialSaved = false,
   isLoggedIn = false,
-  fromHref = '',
 } = Astro.props;
-
-const detailHref = fromHref
-  ? `/empresa/${id}?from=${encodeURIComponent(fromHref)}`
-  : `/empresa/${id}`;
 ---
 
 <article class="company-card card">
   {showSave && (
     <button
-      class={`save-btn ${initialSaved ? 'is-saved' : ''}`}
-      data-empresa-id={id}
-      title={initialSaved ? 'Quitar de guardados' : 'Guardar empresa'}
-      aria-label={initialSaved ? 'Quitar de guardados' : 'Guardar empresa'}
-      aria-pressed={String(initialSaved)}
+        class={`save-btn ${initialSaved ? 'is-saved' : ''}`}
+        data-empresa-id={id}
+        data-auth={isLoggedIn ? 'true' : 'false'}
+        title={initialSaved ? 'Quitar de guardados' : 'Guardar empresa'}
+        aria-label={initialSaved ? 'Quitar de guardados' : 'Guardar empresa'}
+        aria-pressed={initialSaved ? 'true' : 'false'}
     >
       <!-- Bookmark vacío -->
       <svg class="icon-empty" width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -50,10 +47,9 @@ const detailHref = fromHref
     </button>
   )}
 
-  <div class="card-image">
-    <div class="card-logo">
-      <span>{initials}</span>
-    </div>
+  <div class="card-image-container">
+    <img src={banner} alt={name} class="card-image"/>
+    <img src={logo} alt={name} class="card-logo"/>
   </div>
 
   <div class="card-body">
@@ -82,16 +78,16 @@ const detailHref = fromHref
     <p class="company-desc">{description}</p>
 
     <div class="card-actions">
-      <a href={detailHref} class="btn btn-ghost btn-sm">Ver Detalles</a>
-      <a href={`/perfil/chats?empresa=${id}`} class="btn btn-primary btn-sm">Contactar</a>
+      <a href={`/empresa/${id}`} class="btn btn-ghost btn-sm">Ver Detalles</a>
+      <a href={`/perfil/chats?empresa=${id}`} class="btn btn-primary">Contactar</a>
       {!showSave && (
         <button
-          class="icon-btn bookmark-btn"
+          class={`icon-btn bookmark-btn ${initialSaved ? 'is-saved' : ''}`}
           data-empresa-id={id}
           data-auth={isLoggedIn ? 'true' : 'false'}
-          title="Guardar empresa"
-          aria-label="Guardar empresa"
-          aria-pressed="false"
+          title={initialSaved ? 'Quitar de guardados' : 'Guardar empresa'}
+          aria-label={initialSaved ? 'Quitar de guardados' : 'Guardar empresa'}
+          aria-pressed={initialSaved ? 'true' : 'false'}
         >
           <svg class="bm-empty" width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M2.5 1.5h9a.5.5 0 0 1 .5.5v10.5l-5-2.5-5 2.5V2a.5.5 0 0 1 .5-.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
@@ -114,9 +110,15 @@ const detailHref = fromHref
   }
 
   .card-image {
-    height: 120px;
-    background: linear-gradient(135deg, rgba(var(--tint-rgb),0.08), rgba(var(--tint-rgb),0.02));
+    width: 100%;
+    aspect-ratio: 16/9;
     border-bottom: 1px solid var(--border);
+    object-fit: cover;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .card-image-container {
     position: relative;
     flex-shrink: 0;
   }
@@ -197,8 +199,18 @@ const detailHref = fromHref
     margin-top: 8px;
   }
 
+  .icon-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   .bookmark-btn {
     margin-left: auto;
+    color: var(--text-dim);
     transition: color 0.15s;
   }
   .bookmark-btn .bm-filled { display: none; }
@@ -215,16 +227,16 @@ const detailHref = fromHref
     width: 32px;
     height: 32px;
     border-radius: var(--radius-full);
-    background: rgba(0,0,0,0.5);
+    background: hsl(var(--tint) var(--light));
     border: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-muted);
+    color: var(--text-dim);
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
   }
-  .save-btn:hover { background: rgba(0,0,0,0.75); color: var(--text); }
+  .save-btn:hover { background: hsl(var(--tint) var(--light)); color: var(--text-muted); }
   .save-btn.is-saved { color: var(--text); }
 
   .save-btn .icon-filled { display: none; }
@@ -239,59 +251,59 @@ const detailHref = fromHref
 </style>
 
 <script>
-  document.querySelectorAll('.bookmark-btn[data-empresa-id]').forEach(function (btn) {
-    btn.addEventListener('click', async function () {
-      if (btn.getAttribute('data-auth') !== 'true') {
-        window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.href);
-        return;
-      }
-      const empresaId = btn.getAttribute('data-empresa-id');
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/empresas/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ empresaId }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const saved = data.saved === true;
-          btn.classList.toggle('is-saved', saved);
-          btn.setAttribute('aria-pressed', String(saved));
-        } else if (res.status === 401) {
-          window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.href);
-        }
-      } catch (e) {
-        console.error('[CompanyCard] Error saving:', e);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  });
+  // Usamos delegación de eventos para que funcione con Server Islands o carga dinámica
+  document.addEventListener('click', async function (e) {
+    const target = e.target as HTMLElement;
+    // Buscamos si el clic ocurrió dentro de un botón de guardado (ya sea el de arriba o el de abajo)
+    const btn = target.closest<HTMLButtonElement>('.save-btn[data-empresa-id], .bookmark-btn[data-empresa-id]');
 
-  document.querySelectorAll('.save-btn[data-empresa-id]').forEach(function (btn) {
-    btn.addEventListener('click', async function () {
-      const empresaId = btn.getAttribute('data-empresa-id');
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/empresas/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ empresaId }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const saved = data.saved === true;
-          btn.classList.toggle('is-saved', saved);
-          btn.setAttribute('aria-pressed', String(saved));
-          btn.title = saved ? 'Quitar de guardados' : 'Guardar empresa';
-          btn.setAttribute('aria-label', saved ? 'Quitar de guardados' : 'Guardar empresa');
+    if (!btn) return; // Si no es nuestro botón, no hacemos nada
+
+    if (btn.getAttribute('data-auth') !== 'true') {
+      window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.href);
+      return;
+    }
+
+    const empresaId = btn.getAttribute('data-empresa-id');
+    if (!empresaId) return;
+
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/empresas/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ empresaId }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const saved = data.saved === true;
+
+        // Alternamos el estado visual
+        btn.classList.toggle('is-saved', saved);
+        btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+
+        // Actualizamos los textos de accesibilidad
+        btn.title = saved ? 'Quitar de guardados' : 'Guardar empresa';
+        btn.setAttribute('aria-label', saved ? 'Quitar de guardados' : 'Guardar empresa');
+
+        // MEJORA UX: Si estamos en la pestaña de guardados y quitamos el guardado, ocultamos la tarjeta
+        if (!saved && window.location.pathname.includes('/perfil/guardados')) {
+          const card = btn.closest('.company-card') as HTMLElement;
+          if (card) {
+            card.style.transition = 'opacity 0.3s, transform 0.3s';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.95)';
+            setTimeout(() => card.remove(), 300); // La elimina del HTML tras la animación
+          }
         }
-      } catch (e) {
-        console.error('[CompanyCard] Error toggling save:', e);
-      } finally {
-        btn.disabled = false;
+      } else if (res.status === 401) {
+        window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.href);
       }
-    });
+    } catch (err) {
+      console.error('[CompanyCard] Error toggling save:', err);
+    } finally {
+      btn.disabled = false;
+    }
   });
 </script>

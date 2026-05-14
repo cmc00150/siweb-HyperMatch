@@ -21,7 +21,7 @@ const allSectors = getAllSectors();
 >
 </div>
 
-<aside
+<section
     class="mobile-drawer"
     id="mobile-menu-drawer"
     role="dialog"
@@ -87,17 +87,17 @@ const allSectors = getAllSectors();
                 </summary>
                 <div class="drawer-section-body">
                     {
-allSectors.map((s) => (
-                             <a
-                                 href={`/sector/${slugify(s.Sector)}`}
-                                 class="drawer-link sub"
-                                 data-nav-level="1"
-                                 data-nav-label={s.Sector}
-                                 data-nav-href={`/sector/${slugify(s.Sector)}`}
-                             >
-                                 {s.Sector}
-                             </a>
-                         ))
+                        allSectors.map((s) => (
+                            <a
+                                href={`/sector/${slugify(s.Sector)}`}
+                                class="drawer-link sub"
+                                data-nav-level="1"
+                                data-nav-label={s.Sector}
+                                data-nav-href={`/sector/${slugify(s.Sector)}`}
+                            >
+                                {s.Sector}
+                            </a>
+                        ))
                     }
                 </div>
             </details>
@@ -177,7 +177,13 @@ allSectors.map((s) => (
                 </div>
             </details>
 
-            <a href="/empresas" class="drawer-link" data-nav-level="1" data-nav-label="Resultados" data-nav-href="/empresas">Explorar</a>
+            <a
+                href="/empresas"
+                class="drawer-link"
+                data-nav-level="1"
+                data-nav-label="Resultados"
+                data-nav-href="/empresas">Explorar</a
+            >
             <a href="/precios" class="drawer-link">Precios</a>
         </nav>
 
@@ -186,19 +192,49 @@ allSectors.map((s) => (
                 <>
                     <div class="drawer-divider" />
                     <nav class="drawer-nav">
-                        <a href="/perfil" class="drawer-link" data-nav-level="1" data-nav-label="Perfil" data-nav-href="/perfil">
+                        <a
+                            href="/perfil"
+                            class="drawer-link"
+                            data-nav-level="1"
+                            data-nav-label="Perfil"
+                            data-nav-href="/perfil"
+                        >
                             Mi perfil
                         </a>
-                        <a href="/perfil/empresa" class="drawer-link" data-nav-level="2" data-nav-label="Empresa" data-nav-href="/perfil/empresa">
+                        <a
+                            href="/perfil/empresa"
+                            class="drawer-link"
+                            data-nav-level="2"
+                            data-nav-label="Empresa"
+                            data-nav-href="/perfil/empresa"
+                        >
                             Mi empresa
                         </a>
-                        <a href="/perfil/publicaciones" class="drawer-link" data-nav-level="2" data-nav-label="Publicaciones" data-nav-href="/perfil/publicaciones">
+                        <a
+                            href="/perfil/publicaciones"
+                            class="drawer-link"
+                            data-nav-level="2"
+                            data-nav-label="Publicaciones"
+                            data-nav-href="/perfil/publicaciones"
+                        >
                             Mis publicaciones
                         </a>
-                        <a href="/perfil/chats" class="drawer-link" data-nav-level="2" data-nav-label="Chats" data-nav-href="/perfil/chats">
+                        <a
+                            href="/perfil/chats"
+                            class="drawer-link"
+                            data-nav-level="2"
+                            data-nav-label="Chats"
+                            data-nav-href="/perfil/chats"
+                        >
                             Mis chats
                         </a>
-                        <a href="/perfil/guardados" class="drawer-link" data-nav-level="2" data-nav-label="Guardados" data-nav-href="/perfil/guardados">
+                        <a
+                            href="/perfil/guardados"
+                            class="drawer-link"
+                            data-nav-level="2"
+                            data-nav-label="Guardados"
+                            data-nav-href="/perfil/guardados"
+                        >
                             Guardados
                         </a>
                     </nav>
@@ -232,7 +268,7 @@ allSectors.map((s) => (
             }
         </div>
     </div>
-</aside>
+</section>
 
 <script is:inline>
     (function () {
