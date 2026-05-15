@@ -62,17 +62,17 @@
     --tint-glass: 0 0% 88% / 0.8;
     --tint-rgb: 0, 0, 0;
     /* El tint en claro actúa como negro (L:0%), por eso usamos negras translúcidas */
-    --bg: hsl(0 0% 90%); /* fondo claro aproximado (equiv. #f6f6f7) */
+    --bg: hsl(0 0% 92%); /* fondo claro aproximado (equiv. #f6f6f7) */
     --bg-halo: hsl(0 0% 0% / 0.04); /* halo oscuro muy sutil (4%) */
 
     /* Profundidad en light: capas negras translúcidas sobre el blanco base*/
 
-    --bg-surface: hsl(0 0% 85%);
-    --bg-raised: hsl(0 0% 90%);
-    --bg-elevated: hsl(0 0% 95%);
+    --bg-surface: hsl(0 0% 95%);
+    --bg-raised: hsl(0 0% 98%);
+    --bg-elevated: hsl(0 0% 100%);
 
-    --bg-input: hsl(0 0% 85%);
-    --bg-input-hover: hsl(0 0% 80%);
+    --bg-input: hsl(0 0% 90%);
+    --bg-input-hover: hsl(0 0% 85%);
 
     --border: hsl(0 0% 0% / 0.12);
     --border-2: hsl(0 0% 0% / 0.2);
