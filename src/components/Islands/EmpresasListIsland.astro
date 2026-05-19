@@ -65,8 +65,8 @@ if (empMin) queries.push(Query.greaterThanEqual("empleados", parseInt(empMin)));
 if (empMax) queries.push(Query.lessThanEqual("empleados", parseInt(empMax)));
 if (zonaEntrega) queries.push(Query.equal("zonaEntrega", [zonaEntrega]));
 if (localizacion) queries.push(Query.equal("poblacion", [localizacion]));
-if (tags.length > 0) queries.push(Query.contains("tags", tags));
-// NOTE: query (q param) is NOT sent to AppWrite — applied client-side last.
+if (tags.length > 0)
+    tags.forEach((tag) => queries.push(Query.contains("tags", tag)));
 
 let companies: any[] = [];
 let fetchError = false;
